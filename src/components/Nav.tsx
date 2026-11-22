@@ -46,19 +46,14 @@ export default function Nav() {
             <Show
               when={user()}
               fallback={
-                <A
-                  href="/login"
-                  class={`border-b-2 ${active("/login")} mx-1.5 sm:mx-4`}
-                >
+                <A href="/login" class={`border-b-2 ${active("/login")} mx-1.5 sm:mx-4`}>
                   Đăng nhập
                 </A>
               }
             >
               {(currentUser) => (
                 <>
-                  <span class="hidden sm:inline text-xs text-sky-200">
-                    {currentUser().name}
-                  </span>
+                  <span class="hidden sm:inline text-xs text-sky-200">{currentUser().name}</span>
                   <button
                     type="button"
                     onClick={handleLogout}

@@ -126,10 +126,7 @@ export async function loginServer(
       };
     }
 
-    event.response.headers.append(
-      "Set-Cookie",
-      buildSessionCookieHeader(result.data.rawToken),
-    );
+    event.response.headers.append("Set-Cookie", buildSessionCookieHeader(result.data.rawToken));
 
     return {
       ok: true,
@@ -228,11 +225,9 @@ export async function changePasswordServer(payload: {
 
     const result = await changeUserPassword(sql, {
       userId: session.user.id,
-      currentPassword:
-        typeof payload?.currentPassword === "string" ? payload.currentPassword : "",
+      currentPassword: typeof payload?.currentPassword === "string" ? payload.currentPassword : "",
       newPassword: typeof payload?.newPassword === "string" ? payload.newPassword : "",
-      confirmPassword:
-        typeof payload?.confirmPassword === "string" ? payload.confirmPassword : "",
+      confirmPassword: typeof payload?.confirmPassword === "string" ? payload.confirmPassword : "",
     });
 
     if (!result.ok) {
@@ -243,10 +238,7 @@ export async function changePasswordServer(payload: {
       };
     }
 
-    event.response.headers.append(
-      "Set-Cookie",
-      buildSessionCookieHeader(result.data.rawToken),
-    );
+    event.response.headers.append("Set-Cookie", buildSessionCookieHeader(result.data.rawToken));
 
     return {
       ok: true,

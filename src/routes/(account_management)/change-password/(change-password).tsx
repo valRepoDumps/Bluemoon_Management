@@ -1,15 +1,8 @@
 import { A, createAsync, useNavigate } from "@solidjs/router";
 import { createSignal, Show } from "solid-js";
 import PasswordField from "~/components/PasswordField";
-import {
-  changePasswordRequest,
-  invalidateAuthQueries,
-  requireUserQuery,
-} from "~/lib/auth";
-import {
-  PASSWORD_MIN_LENGTH,
-  validatePasswordPolicy,
-} from "~/server/service/password-policy";
+import { changePasswordRequest, invalidateAuthQueries, requireUserQuery } from "~/lib/auth";
+import { PASSWORD_MIN_LENGTH, validatePasswordPolicy } from "~/server/service/password-policy";
 
 export default function ChangePasswordPage() {
   const navigate = useNavigate();
@@ -50,9 +43,7 @@ export default function ChangePasswordPage() {
 
     const policy = validatePasswordPolicy(next);
     if (!policy.valid) {
-      setErrorMessage(
-        policy.error ?? "Mật khẩu mới không đáp ứng yêu cầu bảo mật.",
-      );
+      setErrorMessage(policy.error ?? "Mật khẩu mới không đáp ứng yêu cầu bảo mật.");
       return;
     }
 
@@ -80,9 +71,7 @@ export default function ChangePasswordPage() {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      setSuccessMessage(
-        result.body?.data?.message ?? "Đổi mật khẩu thành công.",
-      );
+      setSuccessMessage(result.body?.data?.message ?? "Đổi mật khẩu thành công.");
     } catch {
       setErrorMessage("Không thể kết nối đến máy chủ. Vui lòng thử lại.");
     } finally {
@@ -105,18 +94,12 @@ export default function ChangePasswordPage() {
             <div class="mb-6">
               <div class="flex items-center justify-between">
                 <h1 class="text-2xl font-bold text-gray-800">Đổi mật khẩu</h1>
-                <A
-                  href="/dashboard"
-                  class="text-xs font-medium text-indigo-600 hover:underline"
-                >
+                <A href="/dashboard" class="text-xs font-medium text-indigo-600 hover:underline">
                   ← Bảng điều khiển
                 </A>
               </div>
               <p class="mt-1.5 text-sm text-gray-500">
-                Tài khoản:{" "}
-                <span class="font-medium text-gray-700">
-                  {currentUser().email}
-                </span>
+                Tài khoản: <span class="font-medium text-gray-700">{currentUser().email}</span>
               </p>
             </div>
 

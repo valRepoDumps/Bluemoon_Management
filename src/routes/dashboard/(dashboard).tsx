@@ -13,19 +13,69 @@ const checkPermission = (role: string, _action: string): boolean => {
 
 // --- MOCK DATA FOR SECTIONS ---
 const mockApartments = [
-  { id: 101, code: "H0101", apartment: "Phòng 1203", head: "Nguyễn Văn An", phone: "0912345678", residents: 3, details: ["Vợ: Nguyễn Thị Lan (1990)", "Con: Nguyễn Văn Hùng (2015)"] },
-  { id: 102, code: "H0102", apartment: "Phòng 1204", head: "Trần Thị Bình", phone: "0987654321", residents: 2, details: ["Chồng: Lê Văn Cường (1988)"] },
-  { id: 103, code: "H0103", apartment: "Phòng 1205", head: "Phạm Văn Minh", phone: "0901122334", residents: 4, details: ["Bố: Phạm Văn Hùng (1955)", "Mẹ: Trần Thị Hoa (1960)", "Con: Phạm Minh Đức (2018)"] },
+  {
+    id: 101,
+    code: "H0101",
+    apartment: "Phòng 1203",
+    head: "Nguyễn Văn An",
+    phone: "0912345678",
+    residents: 3,
+    details: ["Vợ: Nguyễn Thị Lan (1990)", "Con: Nguyễn Văn Hùng (2015)"],
+  },
+  {
+    id: 102,
+    code: "H0102",
+    apartment: "Phòng 1204",
+    head: "Trần Thị Bình",
+    phone: "0987654321",
+    residents: 2,
+    details: ["Chồng: Lê Văn Cường (1988)"],
+  },
+  {
+    id: 103,
+    code: "H0103",
+    apartment: "Phòng 1205",
+    head: "Phạm Văn Minh",
+    phone: "0901122334",
+    residents: 4,
+    details: ["Bố: Phạm Văn Hùng (1955)", "Mẹ: Trần Thị Hoa (1960)", "Con: Phạm Minh Đức (2018)"],
+  },
 ];
 
 const mockOutstandingFees = [
-  { id: 501, apartment: "Phòng 1203", type: "Phí dịch vụ", period: "Tháng 11/2026", amount: "500.000 đ", status: "Quá hạn" },
-  { id: 502, apartment: "Phòng 1205", type: "Phí gửi xe", period: "Tháng 11/2026", amount: "300.000 đ", status: "Chưa đóng" },
+  {
+    id: 501,
+    apartment: "Phòng 1203",
+    type: "Phí dịch vụ",
+    period: "Tháng 11/2026",
+    amount: "500.000 đ",
+    status: "Quá hạn",
+  },
+  {
+    id: 502,
+    apartment: "Phòng 1205",
+    type: "Phí gửi xe",
+    period: "Tháng 11/2026",
+    amount: "300.000 đ",
+    status: "Chưa đóng",
+  },
 ];
 
 const mockOpenDonations = [
-  { id: 301, name: "Quỹ khuyến học 2026", purpose: "Hỗ trợ học bổng cho trẻ em trong tòa nhà", deadline: "30/11/2026", collected: "4.500.000 đ" },
-  { id: 302, name: "Ủng hộ đồng bào lũ lụt", purpose: "Hỗ trợ các gia đình khó khăn", deadline: "15/12/2026", collected: "12.200.000 đ" },
+  {
+    id: 301,
+    name: "Quỹ khuyến học 2026",
+    purpose: "Hỗ trợ học bổng cho trẻ em trong tòa nhà",
+    deadline: "30/11/2026",
+    collected: "4.500.000 đ",
+  },
+  {
+    id: 302,
+    name: "Ủng hộ đồng bào lũ lụt",
+    purpose: "Hỗ trợ các gia đình khó khăn",
+    deadline: "15/12/2026",
+    collected: "12.200.000 đ",
+  },
 ];
 
 export default function DashboardPage() {
@@ -74,7 +124,8 @@ export default function DashboardPage() {
             <div>
               <h1 class="text-2xl font-bold text-gray-800">Hệ Thống Quản Lý Chung Cư BlueMoon</h1>
               <p class="text-sm text-gray-500 mt-1">
-                Xin chào, <span class="font-semibold text-indigo-600">{currentUser().name}</span> | Vai trò:{" "}
+                Xin chào, <span class="font-semibold text-indigo-600">{currentUser().name}</span> |
+                Vai trò:{" "}
                 <span class="inline-block bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded text-xs font-medium">
                   {currentUser().role}
                 </span>
@@ -112,7 +163,9 @@ export default function DashboardPage() {
           <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
             <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center justify-between">
               <span>Danh Sách Hộ Gia Đình & Cư Dân (Click để mở rộng)</span>
-              <span class="text-xs font-normal text-gray-500">Kiểm tra quyền: {currentUser().role}</span>
+              <span class="text-xs font-normal text-gray-500">
+                Kiểm tra quyền: {currentUser().role}
+              </span>
             </h2>
 
             <div class="overflow-x-auto">
@@ -162,9 +215,7 @@ export default function DashboardPage() {
                                 Chi tiết thành viên sinh sống trong căn hộ:
                               </div>
                               <ul class="list-disc list-inside space-y-1 text-sm text-gray-700">
-                                <For each={item.details}>
-                                  {(detail) => <li>{detail}</li>}
-                                </For>
+                                <For each={item.details}>{(detail) => <li>{detail}</li>}</For>
                               </ul>
                             </td>
                           </tr>
@@ -231,7 +282,9 @@ export default function DashboardPage() {
 
           {/* SECTION 4: REPORTS & STATISTICS VISUAL SUMMARY */}
           <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
-            <h2 class="text-lg font-bold text-gray-800 mb-4">Báo Cáo & Thống Kê Thu Phí (Tháng 11/2026)</h2>
+            <h2 class="text-lg font-bold text-gray-800 mb-4">
+              Báo Cáo & Thống Kê Thu Phí (Tháng 11/2026)
+            </h2>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
               <div class="bg-indigo-50 p-4 rounded-lg border border-indigo-100">
                 <span class="text-xs text-indigo-600 font-medium uppercase">Tổng phải thu</span>

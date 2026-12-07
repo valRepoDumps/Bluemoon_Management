@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import postgres from "postgres";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { HouseholdDB, ResidentDB, SessionDB, UserDB } from "~/server/database/DatabaseProp";
 import {
   seedHouseholds,
@@ -7,11 +7,7 @@ import {
   seedSessions,
   seedUsers,
 } from "~/server/database/seed-database-table";
-import {
-  generateSessionToken,
-  hashSessionToken,
-  SESSION_COOKIE_NAME,
-} from "~/server/service/auth";
+import { generateSessionToken, hashSessionToken, SESSION_COOKIE_NAME } from "~/server/service/auth";
 import { getHouseholdsForRequest } from "~/server/service/households";
 import { HouseholdStatus } from "~/types/Household";
 import { UserRole } from "~/types/User";
@@ -153,27 +149,31 @@ describe.skipIf(!url)("households service (PostgreSQL integration)", () => {
     await admin?.end();
   });
 
-  it("rejects with Unauthenticated error when request has no valid session", async () => {
+  it("returns a result with Unauthenticated error when request has no valid session", async () => {
     const noCookieReq = new Request("http://localhost:3000/dashboard/households");
-    await expect(getHouseholdsForRequest(sql, noCookieReq)).rejects.toThrow("Unauthenticated");
+    const res1 = await getHouseholdsForRequest(sql, noCookieReq);
+    expect(res1.ok).toBe(false);
+    if (!res1.ok) expect(res1.error).toBe("Unauthenticated");
 
     const unknownTokenReq = new Request("http://localhost:3000/dashboard/households", {
       headers: {
         cookie: `${SESSION_COOKIE_NAME}=${"a".repeat(64)}`,
       },
     });
-    await expect(getHouseholdsForRequest(sql, unknownTokenReq)).rejects.toThrow("Unauthenticated");
+    const res2 = await getHouseholdsForRequest(sql, unknownTokenReq);
+    expect(res2.ok).toBe(false);
+    if (!res2.ok) expect(res2.error).toBe("Unauthenticated");
   });
 
   it("returns all households seeded in the test database", async () => {
-    const households = await getHouseholdsForRequest(sql, createAuthenticatedRequest());
-
+    const res = await getHouseholdsForRequest(sql, createAuthenticatedRequest());
+    expect(res.ok).toBe(true);
+    if (!res.ok) {
+      return;
+    }
+    const households = res.data;
     expect(households).toHaveLength(3);
-    expect(households.map((h) => h.id)).toEqual([
-      householdAId,
-      householdBId,
-      emptyHouseholdId,
-    ]);
+    expect(households.map((h) => h.id)).toEqual([householdAId, householdBId, emptyHouseholdId]);
     expect(households.map((h) => h.status)).toEqual([
       HouseholdStatus.ACTIVE,
       HouseholdStatus.ACTIVE,
@@ -182,7 +182,12 @@ describe.skipIf(!url)("households service (PostgreSQL integration)", () => {
   });
 
   it("groups residents into their own household without mixing between households", async () => {
-    const households = await getHouseholdsForRequest(sql, createAuthenticatedRequest());
+    const res = await getHouseholdsForRequest(sql, createAuthenticatedRequest());
+    expect(res.ok).toBe(true);
+    if (!res.ok) {
+      return;
+    }
+    const households = res.data;
 
     const householdA = households.find((h) => h.id === householdAId);
     const householdB = households.find((h) => h.id === householdBId);
@@ -199,7 +204,12 @@ describe.skipIf(!url)("households service (PostgreSQL integration)", () => {
   });
 
   it("identifies the household head accurately based on head_id", async () => {
-    const households = await getHouseholdsForRequest(sql, createAuthenticatedRequest());
+    const res = await getHouseholdsForRequest(sql, createAuthenticatedRequest());
+    expect(res.ok).toBe(true);
+    if (!res.ok) {
+      return;
+    }
+    const households = res.data;
 
     const householdA = households.find((h) => h.id === householdAId);
     const householdB = households.find((h) => h.id === householdBId);
@@ -214,7 +224,12 @@ describe.skipIf(!url)("households service (PostgreSQL integration)", () => {
   });
 
   it("returns empty residents array and null head for a household without residents", async () => {
-    const households = await getHouseholdsForRequest(sql, createAuthenticatedRequest());
+    const res = await getHouseholdsForRequest(sql, createAuthenticatedRequest());
+    expect(res.ok).toBe(true);
+    if (!res.ok) {
+      return;
+    }
+    const households = res.data;
 
     const emptyHousehold = households.find((h) => h.id === emptyHouseholdId);
     expect(emptyHousehold).toBeDefined();
@@ -223,7 +238,12 @@ describe.skipIf(!url)("households service (PostgreSQL integration)", () => {
   });
 
   it("falls back to 'Chưa cập nhật tên' when resident name is null or empty/whitespace", async () => {
-    const households = await getHouseholdsForRequest(sql, createAuthenticatedRequest());
+    const res = await getHouseholdsForRequest(sql, createAuthenticatedRequest());
+    expect(res.ok).toBe(true);
+    if (!res.ok) {
+      return;
+    }
+    const households = res.data;
 
     const householdB = households.find((h) => h.id === householdBId);
     const nullNameResident = householdB?.residents.find((r) => r.id === nullNameResidentId);
@@ -234,7 +254,12 @@ describe.skipIf(!url)("households service (PostgreSQL integration)", () => {
   });
 
   it("formats phoneNumber, birthDate (YYYY-MM-DD), and converts number to string", async () => {
-    const households = await getHouseholdsForRequest(sql, createAuthenticatedRequest());
+    const res = await getHouseholdsForRequest(sql, createAuthenticatedRequest());
+    expect(res.ok).toBe(true);
+    if (!res.ok) {
+      return;
+    }
+    const households = res.data;
 
     const householdA = households.find((h) => h.id === householdAId);
     const emptyHousehold = households.find((h) => h.id === emptyHouseholdId);

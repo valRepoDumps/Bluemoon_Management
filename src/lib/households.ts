@@ -7,17 +7,18 @@ import {
   type HouseholdView,
   type NewHousehold,
 } from "~/server/service/households";
+import { Err, Result } from "~/utils/result";
 
-export const getHouseholdsQuery = query(async (): Promise<HouseholdView[]> => {
+export const getHouseholdsQuery = query(async (): Promise<Result<HouseholdView[]>> => {
   "use server";
   const event = getRequestEvent();
-  if (!event) throw new Error("No request event");
+  if (!event) return Err("No request event");
   return getHouseholdsForRequest(getDb(), event.request);
 }, "households");
 
-export const createHouseholdAction = action(async (input: NewHousehold) => {
+export const createHouseholdAction = action(async (input: NewHousehold): Promise<Result> => {
   "use server";
   const event = getRequestEvent();
-  if (!event) throw new Error("No request event");
+  if (!event) return Err("No request event");
   return createHouseholdForRequest(getDb(), event.request, input);
 }, "createHousehold");

@@ -1,21 +1,19 @@
-import type postgres from 'postgres';
-import { getSessionUser } from '~/server/service/auth';
-import type { Tx } from '~/server/database/seed-database-table';
-import { isSameOriginRequest } from '~/server/service/auth';
-import { generateUUID } from '~/types/UUID';
+import type postgres from "postgres";
+import type { Tx } from "~/server/database/seed-database-table";
+import { getSessionUser, isSameOriginRequest } from "~/server/service/auth";
+import { generateUUID } from "~/types/UUID";
+import { Err, Ok, Result } from "~/utils/result";
 export async function createHouseholdForRequest(
   sql: postgres.Sql,
   request: Request,
   input: NewHousehold,
-): Promise<{ ok: boolean; message: string }> {
-  const fail = (message: string) => ({ ok: false, message });
-
-  if (!isSameOriginRequest(request)) return fail("Yêu cầu không hợp lệ.");
+): Promise<Result> {
+  if (!isSameOriginRequest(request)) return Err("Yêu cầu không hợp lệ.");
 
   const session = await getSessionUser(sql, request);
-  if (!session) return fail("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+  if (!session) return Err("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
   if (!(["ADMIN", "MANAGER", "STAFF"] as string[]).includes(session.user.role)) {
-    return fail("Bạn không có quyền thêm hộ gia đình.");
+    return Err("Bạn không có quyền thêm hộ gia đình.");
   }
 
   const number = String(input.number ?? "").trim();
@@ -24,10 +22,10 @@ export async function createHouseholdForRequest(
   const headBirthDate = String(input.headBirthDate ?? "").trim();
 
   if (!number || number.length > 50 || !headName || headName.length > 255 || !headBirthDate) {
-    return fail("Vui lòng nhập số căn hộ, tên chủ hộ và ngày sinh hợp lệ.");
+    return Err("Vui lòng nhập số căn hộ, tên chủ hộ và ngày sinh hợp lệ.");
   }
   if (headPhone && !/^[0-9+().\-\s]{7,20}$/.test(headPhone)) {
-    return fail("Số điện thoại không hợp lệ.");
+    return Err("Số điện thoại không hợp lệ.");
   }
 
   const date = new Date(`${headBirthDate}T00:00:00.000Z`);
@@ -36,12 +34,12 @@ export async function createHouseholdForRequest(
     date.toISOString().slice(0, 10) !== headBirthDate ||
     date.getTime() > Date.now()
   ) {
-    return fail("Ngày sinh không hợp lệ.");
+    return Err("Ngày sinh không hợp lệ.");
   }
 
   try {
     const existing = await sql`SELECT id FROM households WHERE number = ${number} LIMIT 1`;
-    if (existing.length > 0) return fail("Số căn hộ này đã tồn tại.");
+    if (existing.length > 0) return Err("Số căn hộ này đã tồn tại.");
 
     const householdId = generateUUID();
     const residentId = generateUUID();
@@ -57,10 +55,10 @@ export async function createHouseholdForRequest(
       `;
     });
 
-    return { ok: true, message: "Đã thêm hộ gia đình thành công." };
+    return Ok();
   } catch (error) {
     console.error("Create household error:", error);
-    return fail("Không thể thêm hộ gia đình. Vui lòng thử lại.");
+    return Err("Không thể thêm hộ gia đình. Vui lòng thử lại.");
   }
 }
 
@@ -71,23 +69,25 @@ export async function createHouseholdForRequest(
 export async function getHouseholdsForRequest(
   sql: Tx,
   request: Request,
-): Promise<HouseholdView[]> {
+): Promise<Result<HouseholdView[]>> {
   const session = await getSessionUser(sql, request);
   if (!session) {
-    throw new Error('Unauthenticated');
+    return Err("Unauthenticated");
   }
 
-  const rows = await sql<Array<{
-    household_id: string;
-    number: string;
-    status: string;
-    head_id: string | null;
-    resident_id: string | null;
-    resident_name: string | null;
-    phone_number: string | null;
-    birth_date: string | null;
-    relationship: string | null;
-  }>>`
+  const rows = await sql<
+    Array<{
+      household_id: string;
+      number: string;
+      status: string;
+      head_id: string | null;
+      resident_id: string | null;
+      resident_name: string | null;
+      phone_number: string | null;
+      birth_date: string | null;
+      relationship: string | null;
+    }>
+  >`
     SELECT
       h.id AS household_id,
       h.number,
@@ -119,10 +119,10 @@ export async function getHouseholdsForRequest(
     if (row.resident_id) {
       const resident: ResidentView = {
         id: row.resident_id,
-        name: row.resident_name?.trim() || 'Chưa cập nhật tên',
+        name: row.resident_name?.trim() || "Chưa cập nhật tên",
         phoneNumber: row.phone_number,
-        birthDate: row.birth_date ?? '',
-        relationship: row.relationship ?? '',
+        birthDate: row.birth_date ?? "",
+        relationship: row.relationship ?? "",
       };
       household.residents.push(resident);
       if (row.head_id === row.resident_id) {
@@ -130,7 +130,7 @@ export async function getHouseholdsForRequest(
       }
     }
   }
-  return Array.from(byId.values());
+  return Ok(Array.from(byId.values()));
 }
 
 /** Types used by both client and server */
@@ -156,4 +156,3 @@ export interface NewHousehold {
   headPhone: string;
   headBirthDate: string;
 }
-

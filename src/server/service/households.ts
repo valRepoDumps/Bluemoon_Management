@@ -1,6 +1,68 @@
 import type postgres from 'postgres';
 import { getSessionUser } from '~/server/service/auth';
 import type { Tx } from '~/server/database/seed-database-table';
+import { isSameOriginRequest } from '~/server/service/auth';
+import { generateUUID } from '~/types/UUID';
+export async function createHouseholdForRequest(
+  sql: postgres.Sql,
+  request: Request,
+  input: NewHousehold,
+): Promise<{ ok: boolean; message: string }> {
+  const fail = (message: string) => ({ ok: false, message });
+
+  if (!isSameOriginRequest(request)) return fail("Yêu cầu không hợp lệ.");
+
+  const session = await getSessionUser(sql, request);
+  if (!session) return fail("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+  if (!(["ADMIN", "MANAGER", "STAFF"] as string[]).includes(session.user.role)) {
+    return fail("Bạn không có quyền thêm hộ gia đình.");
+  }
+
+  const number = String(input.number ?? "").trim();
+  const headName = String(input.headName ?? "").trim();
+  const headPhone = String(input.headPhone ?? "").trim();
+  const headBirthDate = String(input.headBirthDate ?? "").trim();
+
+  if (!number || number.length > 50 || !headName || headName.length > 255 || !headBirthDate) {
+    return fail("Vui lòng nhập số căn hộ, tên chủ hộ và ngày sinh hợp lệ.");
+  }
+  if (headPhone && !/^[0-9+().\-\s]{7,20}$/.test(headPhone)) {
+    return fail("Số điện thoại không hợp lệ.");
+  }
+
+  const date = new Date(`${headBirthDate}T00:00:00.000Z`);
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== headBirthDate ||
+    date.getTime() > Date.now()
+  ) {
+    return fail("Ngày sinh không hợp lệ.");
+  }
+
+  try {
+    const existing = await sql`SELECT id FROM households WHERE number = ${number} LIMIT 1`;
+    if (existing.length > 0) return fail("Số căn hộ này đã tồn tại.");
+
+    const householdId = generateUUID();
+    const residentId = generateUUID();
+
+    await sql.begin(async (tx) => {
+      await tx`
+        INSERT INTO households (id, head_id, number, status)
+        VALUES (${householdId}, ${residentId}, ${number}, 'ACTIVE')
+      `;
+      await tx`
+        INSERT INTO residents (id, household_id, name, phone_number, birth_date, relationship)
+        VALUES (${residentId}, ${householdId}, ${headName}, ${headPhone || null}, ${headBirthDate}, 'Chủ hộ')
+      `;
+    });
+
+    return { ok: true, message: "Đã thêm hộ gia đình thành công." };
+  } catch (error) {
+    console.error("Create household error:", error);
+    return fail("Không thể thêm hộ gia đình. Vui lòng thử lại.");
+  }
+}
 
 /**
  * Service function to fetch households for a given request.
@@ -87,3 +149,11 @@ export interface HouseholdView {
   head: ResidentView | null;
   residents: ResidentView[];
 }
+
+export interface NewHousehold {
+  number: string;
+  headName: string;
+  headPhone: string;
+  headBirthDate: string;
+}
+

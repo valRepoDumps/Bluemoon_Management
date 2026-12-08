@@ -1,14 +1,14 @@
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { getMany, withTransaction } from "~/server/database/DatabaseFetch";
-import { Tables } from "~/server/database/Schema";
-import type { HouseholdDB, ResidentDB, SessionDB, UserDB } from "~/server/database/Schema";
+import { getMany, withTransaction } from "~/server/database/common/DatabaseFetch";
+import { Tables } from "~/server/database/common/Schema";
+import type { HouseholdDB, ResidentDB, SessionDB, UserDB } from "~/server/database/common/Schema";
 import {
   seedHouseholds,
   seedResidents,
   seedSessions,
   seedUsers,
-} from "~/server/database/seed-database-table";
+} from "~/server/database/placeholder_data/seed-database-table";
 import {
   generateSessionToken,
   hashSessionToken,

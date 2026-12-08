@@ -1,5 +1,5 @@
-import { getMany, getOne, insertOne, withTransaction, type Tx } from "~/server/database/DatabaseFetch";
-import { Tables } from "~/server/database/Schema";
+import { getMany, getOne, insertOne, withTransaction, type Tx } from "~/server/database/common/DatabaseFetch";
+import { Tables } from "~/server/database/common/Schema";
 import { getSessionUser, isSameOriginRequest } from "~/server/service/auth";
 import { HouseholdStatus } from "~/types/Household";
 import { generateUUID } from "~/types/UUID";

@@ -1,13 +1,13 @@
 import crypto from "node:crypto";
 import type postgres from "postgres";
 import { ErrorCodes, type ErrorCode } from "~/server/api/ErrorCode";
-import type { Tx } from "~/server/database/seed-database-table";
+import type { Tx } from "~/server/database/placeholder_data/seed-database-table";
 import { hashPassword, verifyPassword } from "~/server/service/password-hash";
 import { validatePasswordPolicy } from "~/server/service/password-policy";
 import { generateUUID, type UUID } from "~/types/UUID";
 import type { UserRole } from "~/types/User";
-import { getOne, insertOne , updateMany, deleteMany, withTransaction} from "../database/DatabaseFetch";
-import { Tables } from "../database/Schema";
+import { getOne, insertOne , updateMany, deleteMany, withTransaction} from "../database/common/DatabaseFetch";
+import { Tables } from "../database/common/Schema";
 
 
 export const SESSION_COOKIE_NAME = "bluemoon_session";

@@ -22,7 +22,7 @@ import {
 import { HouseholdStatus } from "~/types/Household";
 import { UserRole } from "~/types/User";
 import { generateUUID } from "~/types/UUID";
-
+import { addRejectValueConstraint, dropConstraint } from "~/server/database/common/DatabaseFetch";
 const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
 
 describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
@@ -241,7 +241,7 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
 
   it("rolls back the household if inserting the resident fails", async () => {
     // Force the second insert in the transaction to fail
-    await sql`ALTER TABLE residents ADD CONSTRAINT reject_test_name CHECK (name <> 'FAIL')`;
+    await addRejectValueConstraint(sql, "residents", "name", "FAIL", "reject_test_name");
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
 
     await expectRejected(
@@ -251,5 +251,7 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
 
     expect(log).toHaveBeenCalled();
     log.mockRestore();
+    await dropConstraint(sql, "residents", "reject_test_name");
+    //cleaup!
   });
 });

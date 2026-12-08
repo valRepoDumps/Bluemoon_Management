@@ -1,4 +1,4 @@
-import type { UserDB, SessionDB, HouseholdDB, ResidentDB } from './DatabaseProp';
+import type { UserDB, SessionDB, HouseholdDB, ResidentDB } from './Schema';
 import { generateUUID } from '~/types/UUID';
 import { UserRole } from '~/types/User';
 import { HouseholdStatus } from '~/types/Household';

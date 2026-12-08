@@ -6,6 +6,9 @@ import { hashPassword, verifyPassword } from "~/server/service/password-hash";
 import { validatePasswordPolicy } from "~/server/service/password-policy";
 import { generateUUID, type UUID } from "~/types/UUID";
 import type { UserRole } from "~/types/User";
+import { getOne, insertOne , updateMany, deleteMany, withTransaction} from "../database/DatabaseFetch";
+import { Tables } from "../database/Schema";
+
 
 export const SESSION_COOKIE_NAME = "bluemoon_session";
 export const SESSION_TTL_SECONDS = 60 * 60 * 24; // 24 hours
@@ -29,6 +32,10 @@ export interface AuthenticatedSession {
 export type AuthActionResult<T = Record<string, never>> =
   | { ok: true; data: T }
   | { ok: false; code: ErrorCode; status: number; message: string };
+
+function toSafeUser(u: { id: UUID; email: string; name: string; role: UserRole }): SafeUser {
+  return { id: u.id, email: u.email, name: u.name, role: u.role };
+}
 
 /**
  * Hashes a raw session token with SHA-256 before storing or querying in PostgreSQL.
@@ -163,29 +170,14 @@ export async function loginUser(
     };
   }
 
-  const rows = await sql<
-    Array<{
-      id: UUID;
-      email: string;
-      password_hash: string;
-      name: string;
-      role: UserRole;
-    }>
-  >`
-    SELECT id, email, password_hash, name, role
-    FROM users
-    WHERE LOWER(email) = ${normalizedEmail}
-      AND deleted_at IS NULL
-    LIMIT 1
-  `;
-
-  const userRow = rows[0];
+  // Emails must be stored lowercased (normalize on registration / user creation).
+  const user = await getOne(sql, Tables.users, { email: normalizedEmail, deletedAt: null });
   const passwordMatches = await verifyPassword(
     password,
-    userRow ? userRow.password_hash : DUMMY_BCRYPT_HASH,
+    user ? user.passwordHash : DUMMY_BCRYPT_HASH,
   );
 
-  if (!userRow || !passwordMatches) {
+  if (!user || !passwordMatches) {
     return {
       ok: false,
       code: ErrorCodes.INVALID_CREDENTIALS,
@@ -200,23 +192,17 @@ export async function loginUser(
   const now = new Date();
   const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000);
 
-  await sql`
-    INSERT INTO sessions (id, user_id, token, created_at, expires_at)
-    VALUES (${sessionId}, ${userRow.id}, ${tokenHash}, ${now.toISOString()}, ${expiresAt.toISOString()})
-  `;
+  await insertOne(sql, Tables.sessions, {
+    id: sessionId,
+    userId: user.id,
+    token: tokenHash,
+    createdAt: now.toISOString(),
+    expiresAt: expiresAt.toISOString(),
+  });
 
   return {
     ok: true,
-    data: {
-      user: {
-        id: userRow.id,
-        email: userRow.email,
-        name: userRow.name,
-        role: userRow.role,
-      },
-      rawToken,
-      expiresAt: expiresAt.toISOString(),
-    },
+    data: { user: toSafeUser(user), rawToken, expiresAt: expiresAt.toISOString() },
   };
 }
 
@@ -230,37 +216,15 @@ export async function getSessionUser(
   const rawToken = parseSessionTokenFromRequest(request);
   if (!rawToken) return null;
 
-  const tokenHash = hashSessionToken(rawToken);
-  const rows = await sql<
-    Array<{
-      session_id: UUID;
-      id: UUID;
-      email: string;
-      name: string;
-      role: UserRole;
-    }>
-  >`
-    SELECT s.id AS session_id, u.id, u.email, u.name, u.role
-    FROM sessions s
-    INNER JOIN users u ON u.id = s.user_id
-    WHERE s.token = ${tokenHash}
-      AND s.expires_at > NOW()
-      AND u.deleted_at IS NULL
-    LIMIT 1
-  `;
+  const session = await getOne(sql, Tables.sessions, {
+    token: hashSessionToken(rawToken),
+  });
+  if (!session || new Date(session.expiresAt).getTime() <= Date.now()) return null;
 
-  const row = rows[0];
-  if (!row) return null;
+  const user = await getOne(sql, Tables.users, { id: session.userId, deletedAt: null });
+  if (!user) return null;
 
-  return {
-    sessionId: row.session_id,
-    user: {
-      id: row.id,
-      email: row.email,
-      name: row.name,
-      role: row.role,
-    },
-  };
+  return { sessionId: session.id, user: toSafeUser(user) };
 }
 
 /**
@@ -270,11 +234,7 @@ export async function logoutSession(sql: Tx, request: Request): Promise<void> {
   const rawToken = parseSessionTokenFromRequest(request);
   if (!rawToken) return;
 
-  const tokenHash = hashSessionToken(rawToken);
-  await sql`
-    DELETE FROM sessions
-    WHERE token = ${tokenHash}
-  `;
+  await deleteMany(sql, Tables.sessions, { token: hashSessionToken(rawToken) });
 }
 
 /**
@@ -282,7 +242,7 @@ export async function logoutSession(sql: Tx, request: Request): Promise<void> {
  * invalidates all previous sessions for the user, and issues a fresh session.
  */
 export async function changeUserPassword(
-  sql: postgres.Sql,
+  sql: Tx,
   params: {
     userId: UUID;
     currentPassword: string;
@@ -329,15 +289,7 @@ export async function changeUserPassword(
     };
   }
 
-  const userRows = await sql<Array<{ id: UUID; password_hash: string }>>`
-    SELECT id, password_hash
-    FROM users
-    WHERE id = ${userId}
-      AND deleted_at IS NULL
-    LIMIT 1
-  `;
-
-  const userRow = userRows[0];
+  const userRow = await getOne(sql, Tables.users, { id: userId, deletedAt: null });
   if (!userRow) {
     return {
       ok: false,
@@ -347,7 +299,7 @@ export async function changeUserPassword(
     };
   }
 
-  const currentValid = await verifyPassword(currentPassword, userRow.password_hash);
+  const currentValid = await verifyPassword(currentPassword, userRow.passwordHash);
   if (!currentValid) {
     return {
       ok: false,
@@ -364,25 +316,24 @@ export async function changeUserPassword(
   const now = new Date();
   const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000);
 
-  await sql.begin(async (tx) => {
-    await tx`
-      UPDATE users
-      SET password_hash = ${newHash},
-          updated_at = ${now.toISOString()}
-      WHERE id = ${userId}
-        AND deleted_at IS NULL
-    `;
+  await withTransaction(sql, async (tx) => {
+    await updateMany(
+      tx,
+      Tables.users,
+      { id: userId, deletedAt: null },
+      { passwordHash: newHash, updatedAt: now.toISOString() },
+    );
 
     // Invalidate all existing sessions for this user, then create a fresh rotated session.
-    await tx`
-      DELETE FROM sessions
-      WHERE user_id = ${userId}
-    `;
+    await deleteMany(tx, Tables.sessions, { userId });
 
-    await tx`
-      INSERT INTO sessions (id, user_id, token, created_at, expires_at)
-      VALUES (${newSessionId}, ${userId}, ${tokenHash}, ${now.toISOString()}, ${expiresAt.toISOString()})
-    `;
+    await insertOne(tx, Tables.sessions, {
+      id: newSessionId,
+      userId,
+      token: tokenHash,
+      createdAt: now.toISOString(),
+      expiresAt: expiresAt.toISOString(),
+    });
   });
 
   return {

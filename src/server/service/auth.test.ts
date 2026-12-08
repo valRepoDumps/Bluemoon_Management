@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import postgres from "postgres";
 import { ErrorCodes } from "~/server/api/ErrorCode";
-import type { UserDB } from "~/server/database/DatabaseProp";
+import type { UserDB } from "../database/Schema";
 import { seedSessions, seedUsers } from "~/server/database/seed-database-table";
 import {
   buildClearedSessionCookieHeader,

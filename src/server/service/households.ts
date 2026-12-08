@@ -1,10 +1,12 @@
-import type postgres from "postgres";
-import type { Tx } from "~/server/database/seed-database-table";
+import { getMany, getOne, insertOne, withTransaction, type Tx } from "~/server/database/DatabaseFetch";
+import { Tables } from "~/server/database/Schema";
 import { getSessionUser, isSameOriginRequest } from "~/server/service/auth";
+import { HouseholdStatus } from "~/types/Household";
 import { generateUUID } from "~/types/UUID";
 import { Err, Ok, Result } from "~/utils/result";
+import { UserRole } from "~/types/User";
 export async function createHouseholdForRequest(
-  sql: postgres.Sql,
+  sql: Tx,
   request: Request,
   input: NewHousehold,
 ): Promise<Result> {
@@ -12,7 +14,7 @@ export async function createHouseholdForRequest(
 
   const session = await getSessionUser(sql, request);
   if (!session) return Err("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
-  if (!(["ADMIN", "MANAGER", "STAFF"] as string[]).includes(session.user.role)) {
+  if (!([UserRole.ADMIN, UserRole.MANAGER, UserRole.STAFF] as string[]).includes(session.user.role)) {
     return Err("Bạn không có quyền thêm hộ gia đình.");
   }
 
@@ -21,7 +23,15 @@ export async function createHouseholdForRequest(
   const headPhone = String(input.headPhone ?? "").trim();
   const headBirthDate = String(input.headBirthDate ?? "").trim();
 
-  if (!number || number.length > 50 || !headName || headName.length > 255 || !headBirthDate) {
+  // households.number is an INTEGER column, so it must be a whole number.
+  if (
+    !number ||
+    number.length > 50 ||
+    !/^\d+$/.test(number) ||
+    !headName ||
+    headName.length > 255 ||
+    !headBirthDate
+  ) {
     return Err("Vui lòng nhập số căn hộ, tên chủ hộ và ngày sinh hợp lệ.");
   }
   if (headPhone && !/^[0-9+().\-\s]{7,20}$/.test(headPhone)) {
@@ -38,21 +48,29 @@ export async function createHouseholdForRequest(
   }
 
   try {
-    const existing = await sql`SELECT id FROM households WHERE number = ${number} LIMIT 1`;
-    if (existing.length > 0) return Err("Số căn hộ này đã tồn tại.");
+    const apartmentNumber = Number(number);
+
+    const existing = await getOne(sql, Tables.households, { number: apartmentNumber });
+    if (existing) return Err("Số căn hộ này đã tồn tại.");
 
     const householdId = generateUUID();
     const residentId = generateUUID();
 
-    await sql.begin(async (tx) => {
-      await tx`
-        INSERT INTO households (id, head_id, number, status)
-        VALUES (${householdId}, ${residentId}, ${number}, 'ACTIVE')
-      `;
-      await tx`
-        INSERT INTO residents (id, household_id, name, phone_number, birth_date, relationship)
-        VALUES (${residentId}, ${householdId}, ${headName}, ${headPhone || null}, ${headBirthDate}, 'Chủ hộ')
-      `;
+    await withTransaction(sql, async (tx) => {
+      await insertOne(tx, Tables.households, {
+        id: householdId,
+        headId: residentId,
+        number: apartmentNumber,
+        status: HouseholdStatus.ACTIVE,
+      });
+      await insertOne(tx, Tables.residents, {
+        id: residentId,
+        householdId,
+        name: headName,
+        phoneNumber: headPhone || null,
+        birthDate: headBirthDate,
+        relationship: "Chủ hộ",
+      });
     });
 
     return Ok();
@@ -64,7 +82,7 @@ export async function createHouseholdForRequest(
 
 /**
  * Service function to fetch households for a given request.
- * Throws an Error with message "Unauthenticated" when no valid session.
+ * Returns Err("Unauthenticated") when there is no valid session.
  */
 export async function getHouseholdsForRequest(
   sql: Tx,
@@ -75,62 +93,48 @@ export async function getHouseholdsForRequest(
     return Err("Unauthenticated");
   }
 
-  const rows = await sql<
-    Array<{
-      household_id: string;
-      number: string;
-      status: string;
-      head_id: string | null;
-      resident_id: string | null;
-      resident_name: string | null;
-      phone_number: string | null;
-      birth_date: string | null;
-      relationship: string | null;
-    }>
-  >`
-    SELECT
-      h.id AS household_id,
-      h.number,
-      h.status,
-      h.head_id,
-      r.id AS resident_id,
-      r.name AS resident_name,
-      r.phone_number,
-      TO_CHAR(r.birth_date, 'YYYY-MM-DD') AS birth_date,
-      r.relationship
-    FROM households h
-    LEFT JOIN residents r ON r.household_id = h.id
-    ORDER BY h.number, r.birth_date, r.id
-  `;
+  const [households, residents] = await Promise.all([
+    getMany(sql, Tables.households),
+    getMany(sql, Tables.residents),
+  ]);
 
-  const byId = new Map<string, HouseholdView>();
-  for (const row of rows) {
-    let household = byId.get(row.household_id);
-    if (!household) {
-      household = {
-        id: row.household_id,
-        number: String(row.number),
-        status: row.status,
-        head: null,
-        residents: [],
-      };
-      byId.set(row.household_id, household);
-    }
-    if (row.resident_id) {
-      const resident: ResidentView = {
-        id: row.resident_id,
-        name: row.resident_name?.trim() || "Chưa cập nhật tên",
-        phoneNumber: row.phone_number,
-        birthDate: row.birth_date ?? "",
-        relationship: row.relationship ?? "",
-      };
-      household.residents.push(resident);
-      if (row.head_id === row.resident_id) {
-        household.head = resident;
-      }
+  // Same ordering the old query had: households by number, residents by birth date then id.
+  households.sort((a, b) => a.number - b.number);
+  residents.sort(
+    (a, b) => a.birthDate.localeCompare(b.birthDate) || a.id.localeCompare(b.id),
+  );
+
+  const views = new Map<string, HouseholdView>();
+  for (const h of households) {
+    views.set(h.id, {
+      id: h.id,
+      number: String(h.number),
+      status: h.status,
+      head: null,
+      residents: [],
+    });
+  }
+
+  const headIds = new Map(households.map((h) => [h.id, h.headId]));
+  for (const r of residents) {
+    const view = views.get(r.householdId);
+    if (!view) continue;
+
+    const resident: ResidentView = {
+      id: r.id,
+      name: r.name?.trim() || "Chưa cập nhật tên",
+      phoneNumber: r.phoneNumber,
+      // DATE columns come back as ISO timestamps; keep only YYYY-MM-DD.
+      birthDate: r.birthDate.slice(0, 10),
+      relationship: r.relationship,
+    };
+    view.residents.push(resident);
+    if (headIds.get(r.householdId) === r.id) {
+      view.head = resident;
     }
   }
-  return Ok(Array.from(byId.values()));
+
+  return Ok(Array.from(views.values()));
 }
 
 /** Types used by both client and server */

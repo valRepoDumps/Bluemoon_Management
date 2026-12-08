@@ -74,7 +74,7 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
   ) => {
     const before = await counts();
     const result = await createHouseholdForRequest(sql, request, data);
-    expect(result).toEqual({ ok: false, message });
+    expect(result).toEqual({ ok: false, error: message });
     expect(await counts()).toEqual(before);
   };
 
@@ -154,7 +154,7 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
 
   it("refuses to list households without a session", async () => {
     const result = await getHouseholdsForRequest(sql, buildRequest({ token: null }));
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({ ok: false, error: "Unauthenticated" });
   });
 
   it("creates a household with its head resident and trims input", async () => {
@@ -163,7 +163,7 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
       buildRequest(),
       input({ number: " 501 ", headName: " Lê Văn Cường " }),
     );
-    expect(result).toEqual({ ok: true, message: "Đã thêm hộ gia đình thành công." });
+    expect(result.ok).toBe(true);
 
     const list = await listHouseholds();
     const created = list.find((h) => h.number === "501");

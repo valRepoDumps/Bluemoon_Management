@@ -1,0 +1,180 @@
+import {
+  getMany,
+  getOne,
+  insertOne,
+  type Tx,
+} from "~/server/database/common/DatabaseFetch";
+import { Tables } from "~/server/database/common/Schema";
+import { getSessionUser, isSameOriginRequest } from "~/server/service/auth";
+import { UserRole } from "~/types/User";
+import { generateUUID, isUUID } from "~/types/UUID";
+import { Err, Ok, type Result } from "~/utils/result";
+
+const MAX_PG_INT = 2_147_483_647;
+const ALLOWED_ROLES: string[] = [
+  UserRole.ADMIN,
+  UserRole.MANAGER,
+  UserRole.STAFF,
+];
+
+export type FeeStatus = "Đã đóng" | "Đóng một phần" | "Quá hạn" | "Chưa đóng";
+
+export interface FeeView {
+  id: string;
+  householdId: string;
+  householdNumber: string;
+  feeName: string;
+  amountDue: number;
+  paidAmount: number;
+  dueDate: string;
+  status: FeeStatus;
+}
+
+export interface NewFee {
+  householdId: string;
+  feeName: string;
+  amountDue: string | number;
+  dueDate: string;
+}
+
+/**
+ * Validates and creates a new fee record for a household.
+ */
+export async function createFeeForRequest(
+  sql: Tx,
+  request: Request,
+  input: NewFee,
+): Promise<Result> {
+  if (!isSameOriginRequest(request)) return Err("Yêu cầu không hợp lệ.");
+
+  const session = await getSessionUser(sql, request);
+  if (!session) {
+    return Err("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+  }
+  if (!ALLOWED_ROLES.includes(session.user.role)) {
+    return Err("Bạn không có quyền thêm khoản phí.");
+  }
+
+  const householdId = String(input.householdId ?? "").trim();
+  const feeName = String(input.feeName ?? "").trim();
+  const rawAmount = String(input.amountDue ?? "").trim();
+  const dueDate = String(input.dueDate ?? "").trim();
+
+  if (!householdId || !isUUID(householdId)) {
+    return Err("Vui lòng chọn hộ gia đình hợp lệ.");
+  }
+
+  if (!feeName || feeName.length > 255) {
+    return Err("Vui lòng nhập tên khoản phí hợp lệ (tối đa 255 ký tự).");
+  }
+
+  if (!rawAmount || !/^\d+$/.test(rawAmount)) {
+    return Err("Số tiền phải đóng phải là số nguyên không âm.");
+  }
+
+  const amountDue = Number(rawAmount);
+  if (!Number.isSafeInteger(amountDue) || amountDue < 0 || amountDue > MAX_PG_INT) {
+    return Err("Số tiền phải đóng vượt quá giới hạn cho phép.");
+  }
+
+  if (!dueDate) {
+    return Err("Vui lòng chọn hạn đóng.");
+  }
+
+  const parsedDate = new Date(`${dueDate}T00:00:00.000Z`);
+  if (
+    Number.isNaN(parsedDate.getTime()) ||
+    parsedDate.toISOString().slice(0, 10) !== dueDate
+  ) {
+    return Err("Hạn đóng không hợp lệ.");
+  }
+
+  try {
+    const household = await getOne(sql, Tables.households, { id: householdId });
+    if (!household) {
+      return Err("Hộ gia đình không tồn tại.");
+    }
+
+    await insertOne(sql, Tables.fees, {
+      id: generateUUID(),
+      householdId,
+      feeName,
+      amountDue,
+      dueDate,
+    });
+
+    return Ok();
+  } catch (error) {
+    console.error("Create fee error:", error);
+    return Err("Không thể thêm khoản phí. Vui lòng thử lại.");
+  }
+}
+
+/**
+ * Lists all fee records along with household number, total paid amount, and computed status.
+ */
+export async function getFeesForRequest(
+  sql: Tx,
+  request: Request,
+): Promise<Result<FeeView[]>> {
+  const session = await getSessionUser(sql, request);
+  if (!session) {
+    return Err("Unauthenticated");
+  }
+
+  const [fees, households, payments] = await Promise.all([
+    getMany(sql, Tables.fees),
+    getMany(sql, Tables.households),
+    getMany(sql, Tables.payments),
+  ]);
+
+  const householdNumberById = new Map(
+    households.map((h) => [h.id, String(h.number)]),
+  );
+
+  const paidByFeeId = new Map<string, number>();
+  for (const payment of payments) {
+    paidByFeeId.set(
+      payment.feeId,
+      (paidByFeeId.get(payment.feeId) ?? 0) + payment.amount,
+    );
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  const views: FeeView[] = fees.map((fee) => {
+    const dueDate = fee.dueDate.slice(0, 10);
+    const paidAmount = paidByFeeId.get(fee.id) ?? 0;
+
+    let status: FeeStatus;
+    if (paidAmount >= fee.amountDue) {
+      status = "Đã đóng";
+    } else if (dueDate < today) {
+      status = "Quá hạn";
+    } else if (paidAmount > 0) {
+      status = "Đóng một phần";
+    } else {
+      status = "Chưa đóng";
+    }
+
+    return {
+      id: fee.id,
+      householdId: fee.householdId,
+      householdNumber: householdNumberById.get(fee.householdId) ?? "—",
+      feeName: fee.feeName,
+      amountDue: fee.amountDue,
+      paidAmount,
+      dueDate,
+      status,
+    };
+  });
+
+  views.sort(
+    (a, b) =>
+      b.dueDate.localeCompare(a.dueDate) ||
+      a.householdNumber.localeCompare(b.householdNumber, undefined, { numeric: true }) ||
+      a.feeName.localeCompare(b.feeName),
+  );
+
+  return Ok(views);
+}

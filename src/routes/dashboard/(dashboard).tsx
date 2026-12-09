@@ -1,7 +1,8 @@
 import { A, createAsync, useNavigate } from "@solidjs/router";
 import { createSignal, For, Show } from "solid-js";
 import { logoutRequest, requireUserQuery } from "~/lib/auth";
-
+import { getMany, getDb } from "~/server/database/common/DatabaseFetch";
+import { Tables } from "~/server/database/common/Schema";
 // Permission check function
 // Returns true if the user role has authorization to expand/view detailed records
 const checkPermission = (role: string, _action: string): boolean => {

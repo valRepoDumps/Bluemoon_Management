@@ -2,7 +2,7 @@ import { A, createAsync, revalidate, useAction } from "@solidjs/router";
 import { createSignal, For, type JSX, Show, splitProps } from "solid-js";
 import { requireUserQuery } from "~/lib/auth";
 import { createHouseholdAction, getHouseholdsQuery } from "~/lib/households";
-import { createStore, unwrap } from "solid-js/store/types/server.js";
+import { createStore, unwrap } from "solid-js/store";
 
 const emptyForm = { number: "", headName: "", headPhone: "", headBirthDate: "" };
 type FormKey = keyof typeof emptyForm;

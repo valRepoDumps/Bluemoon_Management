@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import postgres from "postgres";
 import { ErrorCodes } from "~/server/api/ErrorCode";
 import type { UserDB } from "../database/common/Schema";
-import { seedSessions, seedUsers } from "~/server/database/placeholder_data/seed-database-table";
+import { seedSessions, seedUsers } from "~/server/database/placeholder-data/seed-database-table";
 import {
   buildClearedSessionCookieHeader,
   buildSessionCookieHeader,

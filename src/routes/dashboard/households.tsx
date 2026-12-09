@@ -2,9 +2,11 @@ import { A, createAsync, revalidate, useAction } from "@solidjs/router";
 import { createSignal, For, type JSX, Show, splitProps } from "solid-js";
 import { requireUserQuery } from "~/lib/auth";
 import { createHouseholdAction, getHouseholdsQuery } from "~/lib/households";
+import { createStore, unwrap } from "solid-js/store/types/server.js";
 
 const emptyForm = { number: "", headName: "", headPhone: "", headBirthDate: "" };
 type FormKey = keyof typeof emptyForm;
+
 
 const inputClass =
   "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
@@ -37,7 +39,15 @@ export default function HouseholdManagementPage() {
   const households = createAsync(() => getHouseholdsQuery());
   const submitHousehold = useAction(createHouseholdAction);
 
-  const [form, setForm] = createSignal(emptyForm);
+  const [form, setForm] = createStore({ ...emptyForm });
+
+  const bind = (key: FormKey) => ({
+    value: form[key],
+    onInput: (e: InputEvent & { currentTarget: HTMLInputElement }) =>
+      setForm(key, e.currentTarget.value),
+  });
+
+
   const [creating, setCreating] = createSignal(false);
   const [showForm, setShowForm] = createSignal(false);
   const [expandedId, setExpandedId] = createSignal<string | null>(null);
@@ -53,12 +63,6 @@ export default function HouseholdManagementPage() {
     const result = households();
     return result && !result.ok ? result.error : undefined;
   };
-
-  const bind = (key: FormKey) => ({
-    value: form()[key],
-    onInput: (e: InputEvent & { currentTarget: HTMLInputElement }) =>
-      setForm({ ...form(), [key]: e.currentTarget.value }),
-  });
 
   const refreshHouseholds = async () => {
     setError("");
@@ -76,7 +80,7 @@ export default function HouseholdManagementPage() {
     setError("");
     setNotice("");
     try {
-      const result = await submitHousehold(form());
+      const result = await submitHousehold({ ...unwrap(form) });
       if (!result.ok) throw new Error(result.error);
       setNotice("Tạo hộ gia đình thành công!");
       setForm(emptyForm);

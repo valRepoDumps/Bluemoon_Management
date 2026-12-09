@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import type postgres from "postgres";
 import { ErrorCodes, type ErrorCode } from "~/server/api/ErrorCode";
-import type { Tx } from "~/server/database/placeholder_data/seed-database-table";
+import type { Tx } from "~/server/database/placeholder-data/seed-database-table";
 import { hashPassword, verifyPassword } from "~/server/service/password-hash";
 import { validatePasswordPolicy } from "~/server/service/password-policy";
 import { generateUUID, type UUID } from "~/types/UUID";

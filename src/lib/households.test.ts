@@ -6,7 +6,7 @@ import {
   seedResidents,
   seedSessions,
   seedUsers,
-} from "~/server/database/placeholder_data/seed-database-table";
+} from "~/server/database/placeholder-data/seed-database-table";
 import {
   generateSessionToken,
   hashSessionToken,

@@ -1,0 +1,88 @@
+// THE file to edit when tables, columns or DB object types change.
+import type { UUID } from '../../../types/UUID';
+import type { UserRole } from '~/types/User';
+import type { HouseholdStatus } from '~/types/Household';
+import type { HouseHoldID } from '~/types/Ids';
+
+/** One column. T = its TypeScript type, `sql` = its Postgres definition. */
+export interface Col<T> {
+  sql: string;
+  _type: T; // type-only marker, not present at runtime
+}
+const col = <T>(sql: string) => ({ sql }) as Col<T>;
+
+// DB names are the snake_case of the keys below: users.passwordHash -> users.password_hash
+export const snake = (s: string) => s.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
+const fk = (table: string) => `REFERENCES "${snake(table)}"(id)`;
+
+// Key order = creation order (a table must come after the tables it references).
+export const Schema = {
+  users: {
+    id: col<UUID>('UUID PRIMARY KEY'),
+    email: col<string>('VARCHAR(255) NOT NULL UNIQUE'),
+    passwordHash: col<string>('VARCHAR(255) NOT NULL'),
+    name: col<string>('VARCHAR(255) NOT NULL'),
+    role: col<UserRole>('VARCHAR(50) NOT NULL'),
+    createdAt: col<string>('TIMESTAMPTZ NOT NULL'),
+    updatedAt: col<string>('TIMESTAMPTZ NOT NULL'),
+    deletedAt: col<string | null>('TIMESTAMPTZ'),
+  },
+  sessions: {
+    id: col<UUID>('UUID PRIMARY KEY'),
+    userId: col<UUID>(`UUID NOT NULL ${fk('users')}`),
+    token: col<string>('VARCHAR(255) NOT NULL'),
+    createdAt: col<string>('TIMESTAMPTZ NOT NULL'),
+    expiresAt: col<string>('TIMESTAMPTZ NOT NULL'),
+  },
+  households: {
+    id: col<UUID>('UUID PRIMARY KEY'),
+    headId: col<UUID | null>('UUID'),
+    number: col<number>('INTEGER NOT NULL'),
+    status: col<HouseholdStatus>('VARCHAR(50) NOT NULL'),
+  },
+  residents: {
+    id: col<UUID>('UUID PRIMARY KEY'),
+    householdId: col<HouseHoldID>(`UUID NOT NULL ${fk('households')}`),
+    name: col<string>('VARCHAR(255) NOT NULL'),
+    phoneNumber: col<string | null>('VARCHAR(20)'),
+    birthDate: col<string>('DATE NOT NULL'),
+    relationship: col<string>('VARCHAR(50) NOT NULL'),
+  },
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+} satisfies Record<string, { id: Col<UUID> } & Record<string, Col<any>>>;
+
+/* ---- Types below are derived. Nothing to edit. ---- */
+
+export type TableName = keyof typeof Schema;
+
+export type Row<K extends TableName> = {
+  [F in keyof (typeof Schema)[K]]: (typeof Schema)[K][F] extends Col<infer T> ? T : never;
+};
+
+/** Tables.users -> 'users' */
+export const Tables = Object.fromEntries(
+  Object.keys(Schema).map((table) => [table, snake(table)]),
+) as { [K in TableName]: Snake<K> };
+
+/** Columns.users.passwordHash -> 'password_hash' */
+export const Columns = Object.fromEntries(
+  Object.entries(Schema).map(([table, cols]) => [
+    table,
+    Object.fromEntries(Object.keys(cols).map((field) => [field, snake(field)])),
+  ]),
+) as { [K in TableName]: { [F in keyof (typeof Schema)[K] & string]: Snake<F> } };
+
+export interface ObjDB {
+  id: UUID;
+}
+export type UserDB = Row<typeof Tables.users>;
+export type SessionDB = Row<typeof Tables.sessions>;
+export type HouseholdDB = Row<typeof Tables.households>;
+export type ResidentDB = Row<typeof Tables.residents>;
+
+/* ---- Enum-like access to DB names (derived, nothing to edit) ---- */
+
+// Type-level snake_case, so Columns.users.passwordHash has the literal type 'password_hash'
+type Snake<S extends string> = S extends `${infer H}${infer R}`
+  ? `${H extends Lowercase<H> ? H : `_${Lowercase<H>}`}${Snake<R>}`
+  : S;

@@ -33,3 +33,7 @@ export function Ok<T = void, E = never>(data?: T): Result<T, E> {
 export function Err<E>(error: E): Result<never, E> {
   return { ok: false, error };
 }
+
+export function extractDataOrUndefined(result: Result){
+  
+}

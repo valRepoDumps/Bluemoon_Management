@@ -1,6 +1,6 @@
 import postgres from 'postgres';
-import { mockDatabase } from '~/server/database/placeholder-data';
-import { seedUsers, seedSessions, seedHouseholds, seedResidents } from '~/server/database/seed-database-table';
+import { mockDatabase } from '~/server/database/placeholder-data/placeholder-data';
+import { seedUsers, seedSessions, seedHouseholds, seedResidents } from '~/server/database/placeholder-data/seed-database-table';
 import { ApiResponse } from '~/server/api/ApiResponse';
 import { ErrorCodes } from '~/server/api/ErrorCode';
 

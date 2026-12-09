@@ -20,9 +20,3 @@ export interface Resident {
   birthDate: string; // YYYY-MM-DD
   relationship: string; // e.g., "Chủ hộ", "Vợ", "Con"
 }
-
-// Combined Apartment / Household View Object (useful for UI representation)
-export interface ApartmentDetail extends Household {
-  head: Resident;
-  residents: Resident[];
-}

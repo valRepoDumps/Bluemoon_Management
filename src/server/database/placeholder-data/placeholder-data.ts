@@ -1,8 +1,8 @@
-import type { UserDB, SessionDB, HouseholdDB, ResidentDB } from './DatabaseProp';
+import type { UserDB, SessionDB, HouseholdDB, ResidentDB } from '../common/Schema';
 import { generateUUID } from '~/types/UUID';
 import { UserRole } from '~/types/User';
 import { HouseholdStatus } from '~/types/Household';
-import { hashPasswordSync, verifyPasswordSync} from '../service/password-hash';
+import { hashPasswordSync, verifyPasswordSync} from '../../service/password-hash';
 // 1. Generate every id once, up front, so records can reference each other
 const ids = {
   users: { huong: generateUUID(), admin: generateUUID(), manager: generateUUID() },

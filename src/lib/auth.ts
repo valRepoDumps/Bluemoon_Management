@@ -1,7 +1,7 @@
 import { query, redirect, revalidate } from "@solidjs/router";
 import { getRequestEvent } from "solid-js/web";
 import { ErrorCodes, type ErrorCode } from "~/server/api/ErrorCode";
-import { getDb } from "~/server/database/db";
+import { getDb } from "../server/database/common/DatabaseFetch";
 import {
   buildClearedSessionCookieHeader,
   buildSessionCookieHeader,

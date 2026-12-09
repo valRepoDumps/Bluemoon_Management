@@ -1,6 +1,6 @@
 import { action, query } from "@solidjs/router";
 import { getRequestEvent } from "solid-js/web";
-import { getDb } from "~/server/database/db";
+import { getDb } from "~/server/database/common/DatabaseFetch";
 import {
   createHouseholdForRequest,
   getHouseholdsForRequest,

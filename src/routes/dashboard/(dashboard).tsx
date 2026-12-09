@@ -158,7 +158,7 @@ export default function DashboardPage() {
               {permissionError()}
             </div>
           </Show>
-
+          
           {/* SECTION 1: APARTMENT / HOUSEHOLD MANAGEMENT (Expandable Rows) */}
           <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
             <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center justify-between">

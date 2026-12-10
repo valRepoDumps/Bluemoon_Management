@@ -48,7 +48,7 @@ export const Schema = {
     birthDate: col<string>('DATE NOT NULL'),
     relationship: col<string>('VARCHAR(50) NOT NULL'),
   },
-    fees: {
+  fees: {
     id: col<FeeID>('UUID PRIMARY KEY'),
     householdId: col<HouseHoldID>(`UUID NOT NULL ${fk('households')}`),
     feeName: col<string>('VARCHAR(255) NOT NULL'),

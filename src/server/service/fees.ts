@@ -10,7 +10,7 @@ import type { FeeID, HouseHoldID } from "~/types/Ids";
 import { FeeStatus } from "~/types/Payments";
 import { UserRole } from "~/types/User";
 import { generateUUID, isUUID } from "~/types/UUID";
-import { Err, Ok, type Result } from "~/utils/result";
+import { Err, ok, type Result } from "~/utils/result";
 
 export { FeeStatus };
 
@@ -105,7 +105,7 @@ export async function createFeeForRequest(
       dueDate,
     });
 
-    return Ok();
+    return ok();
   } catch (error) {
     console.error("Create fee error:", error);
     return Err("Không thể thêm khoản phí. Vui lòng thử lại.");
@@ -179,7 +179,7 @@ export async function getFeesForRequest(
         a.feeName.localeCompare(b.feeName),
     );
 
-    return Ok(views);
+    return ok(views);
   } catch (error) {
     console.error("Get fees error:", error);
     return Err("Không thể tải danh sách khoản phí. Vui lòng thử lại.");

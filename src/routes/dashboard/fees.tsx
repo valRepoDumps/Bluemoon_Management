@@ -1,7 +1,14 @@
 import { A, createAsync, revalidate, useAction } from "@solidjs/router";
-import { createSignal, For, type JSX, Show, splitProps } from "solid-js";
+import { createEffect, createMemo, createSignal, For, type JSX, Show, splitProps } from "solid-js";
 import { createStore, unwrap } from "solid-js/store";
 import { requireUserQuery } from "~/lib/auth";
+import {
+  filterFees,
+  getAvailableYears,
+  getRemainingAmount,
+  type QuarterFilter,
+  type StatusFilter,
+} from "~/lib/fee-filters";
 import { createFeeAction, getFeesQuery } from "~/lib/fees";
 import { getHouseholdsQuery } from "~/lib/households";
 import { FeeStatus } from "~/types/Payments";
@@ -66,6 +73,9 @@ export default function FeeManagementPage() {
   const [showForm, setShowForm] = createSignal(false);
   const [error, setError] = createSignal("");
   const [notice, setNotice] = createSignal("");
+  const [quarterFilter, setQuarterFilter] = createSignal<QuarterFilter>("ALL");
+  const [yearFilter, setYearFilter] = createSignal<string>("ALL");
+  const [statusFilter, setStatusFilter] = createSignal<StatusFilter>("ALL");
 
   const bind = (key: FormKey) => ({
     value: form[key],
@@ -77,6 +87,27 @@ export default function FeeManagementPage() {
     const result = fees();
     return result?.ok ? result.data : undefined;
   };
+  const availableYears = createMemo(() => getAvailableYears(feeList() ?? []));
+  const filteredFees = createMemo(() =>
+    filterFees(feeList() ?? [], {
+      quarter: quarterFilter(),
+      year: yearFilter(),
+      status: statusFilter(),
+    }),
+  );
+  const hasActiveFilters = () =>
+    quarterFilter() !== "ALL" || yearFilter() !== "ALL" || statusFilter() !== "ALL";
+  const resetFilters = () => {
+    setQuarterFilter("ALL");
+    setYearFilter("ALL");
+    setStatusFilter("ALL");
+  };
+  createEffect(() => {
+    const years = availableYears();
+    if (yearFilter() !== "ALL" && !years.includes(yearFilter())) {
+      setYearFilter("ALL");
+    }
+  });
   const loadError = () => {
     const result = fees();
     return result && !result.ok ? result.error : undefined;
@@ -242,20 +273,78 @@ export default function FeeManagementPage() {
             </Show>
 
             <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-              <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div class="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 class="font-semibold text-slate-900">Danh sách khoản phí</h2>
                   <p class="mt-1 text-xs text-slate-500">
-                    {feeList()?.length ?? 0} khoản phí trong cơ sở dữ liệu
+                    Hiển thị {filteredFees().length} / {feeList()?.length ?? 0} khoản phí (phân loại quý theo hạn đóng)
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={refreshFees}
-                  class="text-sm font-medium text-indigo-600 hover:underline"
-                >
-                  Làm mới
-                </button>
+                <div class="flex items-center gap-3">
+                  <Show when={hasActiveFilters()}>
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      class="text-sm font-medium text-slate-600 hover:text-slate-900 hover:underline"
+                    >
+                      Xóa bộ lọc
+                    </button>
+                  </Show>
+                  <button
+                    type="button"
+                    onClick={refreshFees}
+                    class="text-sm font-medium text-indigo-600 hover:underline"
+                  >
+                    Làm mới
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 gap-3 border-b border-slate-200 bg-slate-50/70 px-5 py-3 sm:grid-cols-3">
+                <label class="text-xs font-medium text-slate-600">
+                  Quý (theo hạn đóng)
+                  <select
+                    aria-label="Lọc theo quý"
+                    value={quarterFilter()}
+                    onChange={(e) => setQuarterFilter(e.currentTarget.value as QuarterFilter)}
+                    class={inputClass}
+                  >
+                    <option value="ALL">Tất cả các quý</option>
+                    <option value="Q1">Quý 1 (Tháng 1 - 3)</option>
+                    <option value="Q2">Quý 2 (Tháng 4 - 6)</option>
+                    <option value="Q3">Quý 3 (Tháng 7 - 9)</option>
+                    <option value="Q4">Quý 4 (Tháng 10 - 12)</option>
+                  </select>
+                </label>
+
+                <label class="text-xs font-medium text-slate-600">
+                  Năm
+                  <select
+                    aria-label="Lọc theo năm"
+                    value={yearFilter()}
+                    onChange={(e) => setYearFilter(e.currentTarget.value)}
+                    class={inputClass}
+                  >
+                    <option value="ALL">Tất cả các năm</option>
+                    <For each={availableYears()}>
+                      {(year) => <option value={year}>Năm {year}</option>}
+                    </For>
+                  </select>
+                </label>
+
+                <label class="text-xs font-medium text-slate-600">
+                  Trạng thái thanh toán
+                  <select
+                    aria-label="Lọc theo trạng thái"
+                    value={statusFilter()}
+                    onChange={(e) => setStatusFilter(e.currentTarget.value as StatusFilter)}
+                    class={inputClass}
+                  >
+                    <option value="ALL">Tất cả trạng thái</option>
+                    <option value="PAID">Đã đóng</option>
+                    <option value="UNPAID_GROUP">Chưa đóng đủ (Chưa đóng / Một phần / Quá hạn)</option>
+                  </select>
+                </label>
               </div>
 
               <Show
@@ -278,50 +367,77 @@ export default function FeeManagementPage() {
                       </p>
                     }
                   >
-                    <div class="overflow-x-auto">
-                      <table class="min-w-full divide-y divide-slate-200 text-sm">
-                        <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-                          <tr>
-                            <th class="px-4 py-3">Căn hộ</th>
-                            <th class="px-4 py-3">Tên khoản phí</th>
-                            <th class="px-4 py-3 text-right">Phải đóng</th>
-                            <th class="px-4 py-3 text-right">Đã đóng</th>
-                            <th class="px-4 py-3">Hạn đóng</th>
-                            <th class="px-4 py-3 text-center">Trạng thái</th>
-                          </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100">
-                          <For each={items()}>
-                            {(fee) => (
-                              <tr class="hover:bg-slate-50">
-                                <td class="whitespace-nowrap px-4 py-3 font-semibold text-indigo-600">
-                                  Phòng {fee.householdNumber}
-                                </td>
-                                <td class="px-4 py-3 font-medium text-slate-900">
-                                  {fee.feeName}
-                                </td>
-                                <td class="whitespace-nowrap px-4 py-3 text-right font-medium text-slate-900">
-                                  {formatCurrency(fee.amountDue)}
-                                </td>
-                                <td class="whitespace-nowrap px-4 py-3 text-right text-slate-600">
-                                  {formatCurrency(fee.paidAmount)}
-                                </td>
-                                <td class="whitespace-nowrap px-4 py-3 text-slate-600">
-                                  {formatDate(fee.dueDate)}
-                                </td>
-                                <td class="whitespace-nowrap px-4 py-3 text-center">
-                                  <span
-                                    class={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusBadgeClass(fee.status)}`}
-                                  >
-                                    {fee.status}
-                                  </span>
-                                </td>
-                              </tr>
-                            )}
-                          </For>
-                        </tbody>
-                      </table>
-                    </div>
+                    <Show
+                      when={filteredFees().length > 0}
+                      fallback={
+                        <div class="px-5 py-10 text-center text-sm text-slate-500">
+                          <p>Không có khoản phí nào phù hợp với bộ lọc hiện tại.</p>
+                          <button
+                            type="button"
+                            onClick={resetFilters}
+                            class="mt-2 font-medium text-indigo-600 hover:underline"
+                          >
+                            Đặt lại bộ lọc
+                          </button>
+                        </div>
+                      }
+                    >
+                      <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 text-sm">
+                          <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                            <tr>
+                              <th class="px-4 py-3">Căn hộ</th>
+                              <th class="px-4 py-3">Tên khoản phí</th>
+                              <th class="px-4 py-3 text-right">Phải đóng</th>
+                              <th class="px-4 py-3 text-right">Đã đóng</th>
+                              <th class="px-4 py-3 text-right">Còn thiếu</th>
+                              <th class="px-4 py-3">Hạn đóng</th>
+                              <th class="px-4 py-3 text-center">Trạng thái</th>
+                            </tr>
+                          </thead>
+                          <tbody class="divide-y divide-slate-100">
+                            <For each={filteredFees()}>
+                              {(fee) => {
+                                const remaining = getRemainingAmount(fee);
+                                return (
+                                  <tr class="hover:bg-slate-50">
+                                    <td class="whitespace-nowrap px-4 py-3 font-semibold text-indigo-600">
+                                      Phòng {fee.householdNumber}
+                                    </td>
+                                    <td class="px-4 py-3 font-medium text-slate-900">
+                                      {fee.feeName}
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-right font-medium text-slate-900">
+                                      {formatCurrency(fee.amountDue)}
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-right text-slate-600">
+                                      {formatCurrency(fee.paidAmount)}
+                                    </td>
+                                    <td
+                                      class={`whitespace-nowrap px-4 py-3 text-right font-medium ${
+                                        remaining > 0 ? "text-red-600" : "text-slate-500"
+                                      }`}
+                                    >
+                                      {formatCurrency(remaining)}
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-slate-600">
+                                      {formatDate(fee.dueDate)}
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-center">
+                                      <span
+                                        class={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusBadgeClass(fee.status)}`}
+                                      >
+                                        {fee.status}
+                                      </span>
+                                    </td>
+                                  </tr>
+                                );
+                              }}
+                            </For>
+                          </tbody>
+                        </table>
+                      </div>
+                    </Show>
                   </Show>
                 )}
               </Show>

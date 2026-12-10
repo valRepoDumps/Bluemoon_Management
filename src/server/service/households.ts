@@ -3,7 +3,7 @@ import { Tables } from "~/server/database/common/Schema";
 import { getSessionUser, isSameOriginRequest } from "~/server/service/auth";
 import { HouseholdStatus } from "~/types/Household";
 import { generateUUID } from "~/types/UUID";
-import { Err, Ok, Result } from "~/utils/result";
+import { Err, ok, Result } from "~/utils/result";
 import { UserRole } from "~/types/User";
 export async function createHouseholdForRequest(
   sql: Tx,
@@ -73,7 +73,7 @@ export async function createHouseholdForRequest(
       });
     });
 
-    return Ok();
+    return ok();
   } catch (error) {
     console.error("Create household error:", error);
     return Err("Không thể thêm hộ gia đình. Vui lòng thử lại.");
@@ -134,7 +134,7 @@ export async function getHouseholdsForRequest(
     }
   }
 
-  return Ok(Array.from(views.values()));
+  return ok(Array.from(views.values()));
 }
 
 /** Types used by both client and server */

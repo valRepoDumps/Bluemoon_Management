@@ -1,4 +1,4 @@
-import type { UserDB, SessionDB, HouseholdDB, ResidentDB } from '../common/Schema';
+import type { UserDB, SessionDB, HouseholdDB, ResidentDB, FeeDB, DonationDB, DonationRecordDB, FeePaymentDB } from '../common/Schema';
 import { generateUUID } from '~/types/UUID';
 import { UserRole } from '~/types/User';
 import { HouseholdStatus } from '~/types/Household';
@@ -9,6 +9,16 @@ const ids = {
   sessions: { huong: generateUUID() },
   households: { h1203: generateUUID(), h1204: generateUUID(), h1205: generateUUID() },
   residents: { r1: generateUUID(), r2: generateUUID(), r3: generateUUID() },
+  fees: {
+    mgmt1203Nov: generateUUID(),
+    parking1203Nov: generateUUID(),
+    mgmt1204Nov: generateUUID(),
+    mgmt1203Dec: generateUUID(),
+    mgmt1204Dec: generateUUID(),
+  },
+  feePayments: { pay1: generateUUID(), pay2: generateUUID(), pay3: generateUUID() },
+  donations: { poor: generateUUID(), study: generateUUID() },
+  donationRecords: { dr1: generateUUID(), dr2: generateUUID(), dr3: generateUUID() },
 };
 
 // 2. Annotate the type instead of using `as X[]`, so the compiler checks the data
@@ -104,9 +114,42 @@ export const mockResidents: ResidentDB[] = [
 ];
 
 // Keeps seed.ts and the tests working unchanged
+// Amounts are whole VND (no minor unit).
+export const mockFees: FeeDB[] = [
+  // 1203: November fees, both fully paid
+  { id: ids.fees.mgmt1203Nov, householdId: ids.households.h1203, feeName: "Phí quản lý tháng 11/2026", amountDue: 850000, dueDate: "2026-11-30" },
+  { id: ids.fees.parking1203Nov, householdId: ids.households.h1203, feeName: "Phí gửi xe tháng 11/2026", amountDue: 120000, dueDate: "2026-11-30" },
+  // 1204: November fee, partially paid (350,000 still overdue)
+  { id: ids.fees.mgmt1204Nov, householdId: ids.households.h1204, feeName: "Phí quản lý tháng 11/2026", amountDue: 850000, dueDate: "2026-11-30" },
+  // December fees, unpaid and not yet due
+  { id: ids.fees.mgmt1203Dec, householdId: ids.households.h1203, feeName: "Phí quản lý tháng 12/2026", amountDue: 850000, dueDate: "2026-12-31" },
+  { id: ids.fees.mgmt1204Dec, householdId: ids.households.h1204, feeName: "Phí quản lý tháng 12/2026", amountDue: 850000, dueDate: "2026-12-31" },
+];
+
+export const mockFeePayments: FeePaymentDB[] = [
+  { id: ids.feePayments.pay1, feeId: ids.fees.mgmt1203Nov, amount: 850000, paymentDate: "2026-11-20T03:15:00Z", recordedBy: ids.users.huong },
+  { id: ids.feePayments.pay2, feeId: ids.fees.parking1203Nov, amount: 120000, paymentDate: "2026-11-20T03:16:00Z", recordedBy: ids.users.huong },
+  { id: ids.feePayments.pay3, feeId: ids.fees.mgmt1204Nov, amount: 500000, paymentDate: "2026-11-28T08:40:00Z", recordedBy: ids.users.huong },
+];
+
+export const mockDonations: DonationDB[] = [
+  { id: ids.donations.poor, name: "Quỹ vì người nghèo 2026", startDate: "2026-10-01", endDate: "2026-12-31" },
+  { id: ids.donations.study, name: "Quỹ khuyến học", startDate: "2026-09-01", endDate: null }, // open-ended
+];
+
+export const mockDonationRecords: DonationRecordDB[] = [
+  { id: ids.donationRecords.dr1, donationId: ids.donations.poor, householdId: ids.households.h1203, amount: 200000, contributionDate: "2026-10-15T01:30:00Z", recordedBy: ids.users.huong },
+  { id: ids.donationRecords.dr2, donationId: ids.donations.poor, householdId: ids.households.h1204, amount: 100000, contributionDate: "2026-10-18T02:10:00Z", recordedBy: ids.users.huong },
+  { id: ids.donationRecords.dr3, donationId: ids.donations.study, householdId: ids.households.h1203, amount: 500000, contributionDate: "2026-11-18T04:00:00Z", recordedBy: ids.users.manager },
+];
+
 export const mockDatabase = {
   users: mockUsers,
   sessions: mockSessions,
   households: mockHouseholds,
   residents: mockResidents,
+  fees: mockFees,
+  feePayments: mockFeePayments,
+  donations: mockDonations,
+  donationRecords: mockDonationRecords,
 };

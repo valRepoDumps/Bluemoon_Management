@@ -24,6 +24,7 @@ import {
 } from "~/server/service/auth";
 import {
   createFeeForRequest,
+  FeeStatus,
   getFeesForRequest,
   type NewFee,
 } from "~/server/service/fees";
@@ -161,7 +162,7 @@ describe.skipIf(!url)("fee service (PostgreSQL integration)", () => {
       amountDue: 120000,
       paidAmount: 0,
       dueDate: "2099-12-31",
-      status: "Chưa đóng",
+      status: FeeStatus.UNPAID,
     });
   });
 
@@ -183,7 +184,7 @@ describe.skipIf(!url)("fee service (PostgreSQL integration)", () => {
     });
 
     const partial = await getFeesForRequest(sql, buildRequest());
-    expect(partial.ok && partial.data[0].status).toBe("Đóng một phần");
+    expect(partial.ok && partial.data[0].status).toBe(FeeStatus.PARTIAL);
 
     await insertOne(sql, Tables.payments, {
       id: generateUUID(),
@@ -194,7 +195,7 @@ describe.skipIf(!url)("fee service (PostgreSQL integration)", () => {
     });
 
     const paid = await getFeesForRequest(sql, buildRequest());
-    expect(paid.ok && paid.data[0].status).toBe("Đã đóng");
+    expect(paid.ok && paid.data[0].status).toBe(FeeStatus.PAID);
   });
 
   it("rejects unauthenticated, unauthorized, and cross-origin requests", async () => {

@@ -1,6 +1,13 @@
 import { Household } from "./Household";
 import { HouseHoldID, FeeID, DonationID, DonationRecordID, PaymentID } from "./Ids";
 
+export enum FeeStatus {
+  PAID = "Đã đóng",
+  PARTIAL = "Đóng một phần",
+  OVERDUE = "Quá hạn",
+  UNPAID = "Chưa đóng",
+}
+
 export interface Donation {
     donation_id: DonationID;
     name: string;

@@ -6,9 +6,13 @@ import {
 } from "~/server/database/common/DatabaseFetch";
 import { Tables } from "~/server/database/common/Schema";
 import { getSessionUser, isSameOriginRequest } from "~/server/service/auth";
+import type { FeeID, HouseHoldID } from "~/types/Ids";
+import { FeeStatus } from "~/types/Payments";
 import { UserRole } from "~/types/User";
 import { generateUUID, isUUID } from "~/types/UUID";
 import { Err, Ok, type Result } from "~/utils/result";
+
+export { FeeStatus };
 
 const MAX_PG_INT = 2_147_483_647;
 const ALLOWED_ROLES: string[] = [
@@ -17,11 +21,9 @@ const ALLOWED_ROLES: string[] = [
   UserRole.STAFF,
 ];
 
-export type FeeStatus = "Đã đóng" | "Đóng một phần" | "Quá hạn" | "Chưa đóng";
-
 export interface FeeView {
-  id: string;
-  householdId: string;
+  id: FeeID;
+  householdId: HouseHoldID;
   householdNumber: string;
   feeName: string;
   amountDue: number;
@@ -31,7 +33,7 @@ export interface FeeView {
 }
 
 export interface NewFee {
-  householdId: string;
+  householdId: HouseHoldID;
   feeName: string;
   amountDue: string | number;
   dueDate: string;
@@ -122,59 +124,64 @@ export async function getFeesForRequest(
     return Err("Unauthenticated");
   }
 
-  const [fees, households, payments] = await Promise.all([
-    getMany(sql, Tables.fees),
-    getMany(sql, Tables.households),
-    getMany(sql, Tables.payments),
-  ]);
+  try {
+    const [fees, households, payments] = await Promise.all([
+      getMany(sql, Tables.fees),
+      getMany(sql, Tables.households),
+      getMany(sql, Tables.payments),
+    ]);
 
-  const householdNumberById = new Map(
-    households.map((h) => [h.id, String(h.number)]),
-  );
-
-  const paidByFeeId = new Map<string, number>();
-  for (const payment of payments) {
-    paidByFeeId.set(
-      payment.feeId,
-      (paidByFeeId.get(payment.feeId) ?? 0) + payment.amount,
+    const householdNumberById = new Map(
+      households.map((h) => [h.id, String(h.number)]),
     );
-  }
 
-  const today = new Date().toISOString().slice(0, 10);
-
-  const views: FeeView[] = fees.map((fee) => {
-    const dueDate = fee.dueDate.slice(0, 10);
-    const paidAmount = paidByFeeId.get(fee.id) ?? 0;
-
-    let status: FeeStatus;
-    if (paidAmount >= fee.amountDue) {
-      status = "Đã đóng";
-    } else if (dueDate < today) {
-      status = "Quá hạn";
-    } else if (paidAmount > 0) {
-      status = "Đóng một phần";
-    } else {
-      status = "Chưa đóng";
+    const paidByFeeId = new Map<FeeID, number>();
+    for (const payment of payments) {
+      paidByFeeId.set(
+        payment.feeId,
+        (paidByFeeId.get(payment.feeId) ?? 0) + payment.amount,
+      );
     }
 
-    return {
-      id: fee.id,
-      householdId: fee.householdId,
-      householdNumber: householdNumberById.get(fee.householdId) ?? "—",
-      feeName: fee.feeName,
-      amountDue: fee.amountDue,
-      paidAmount,
-      dueDate,
-      status,
-    };
-  });
+    const today = new Date().toISOString().slice(0, 10);
 
-  views.sort(
-    (a, b) =>
-      b.dueDate.localeCompare(a.dueDate) ||
-      a.householdNumber.localeCompare(b.householdNumber, undefined, { numeric: true }) ||
-      a.feeName.localeCompare(b.feeName),
-  );
+    const views: FeeView[] = fees.map((fee) => {
+      const dueDate = fee.dueDate.slice(0, 10);
+      const paidAmount = paidByFeeId.get(fee.id) ?? 0;
 
-  return Ok(views);
+      let status: FeeStatus;
+      if (paidAmount >= fee.amountDue) {
+        status = FeeStatus.PAID;
+      } else if (dueDate < today) {
+        status = FeeStatus.OVERDUE;
+      } else if (paidAmount > 0) {
+        status = FeeStatus.PARTIAL;
+      } else {
+        status = FeeStatus.UNPAID;
+      }
+
+      return {
+        id: fee.id,
+        householdId: fee.householdId,
+        householdNumber: householdNumberById.get(fee.householdId) ?? "—",
+        feeName: fee.feeName,
+        amountDue: fee.amountDue,
+        paidAmount,
+        dueDate,
+        status,
+      };
+    });
+
+    views.sort(
+      (a, b) =>
+        b.dueDate.localeCompare(a.dueDate) ||
+        a.householdNumber.localeCompare(b.householdNumber, undefined, { numeric: true }) ||
+        a.feeName.localeCompare(b.feeName),
+    );
+
+    return Ok(views);
+  } catch (error) {
+    console.error("Get fees error:", error);
+    return Err("Không thể tải danh sách khoản phí. Vui lòng thử lại.");
+  }
 }

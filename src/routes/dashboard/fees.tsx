@@ -4,7 +4,7 @@ import { createStore, unwrap } from "solid-js/store";
 import { requireUserQuery } from "~/lib/auth";
 import { createFeeAction, getFeesQuery } from "~/lib/fees";
 import { getHouseholdsQuery } from "~/lib/households";
-import type { FeeStatus } from "~/server/service/fees";
+import { FeeStatus } from "~/types/Payments";
 
 const emptyForm = { householdId: "", feeName: "", amountDue: "", dueDate: "" };
 type FormKey = keyof typeof emptyForm;
@@ -28,11 +28,11 @@ const formatDate = (value: string) => {
 
 const statusBadgeClass = (status: FeeStatus) => {
   switch (status) {
-    case "Đã đóng":
+    case FeeStatus.PAID:
       return "bg-green-100 text-green-700";
-    case "Đóng một phần":
+    case FeeStatus.PARTIAL:
       return "bg-amber-100 text-amber-700";
-    case "Quá hạn":
+    case FeeStatus.OVERDUE:
       return "bg-red-100 text-red-700";
     default:
       return "bg-slate-100 text-slate-700";

@@ -1,6 +1,15 @@
 import postgres from 'postgres';
 import { mockDatabase } from '~/server/database/placeholder-data/placeholder-data';
-import { seedUsers, seedSessions, seedHouseholds, seedResidents } from '~/server/database/placeholder-data/seed-database-table';
+import {
+  seedUsers,
+  seedSessions,
+  seedHouseholds,
+  seedResidents,
+  seedFees,
+  seedFeePayments,
+  seedDonations,
+  seedDonationRecords,
+} from '~/server/database/placeholder-data/seed-database-table';
 import { ApiResponse } from '~/server/api/ApiResponse';
 import { ErrorCodes } from '~/server/api/ErrorCode';
 
@@ -11,11 +20,16 @@ export async function GET() {
     await sql.begin(async (tx) => {
       await tx`SELECT pg_advisory_xact_lock(424242)`;
 
-      // Order matters: sessions need users, residents need households
+      // Order matters: sessions need users, residents/fees need households,
+      // payments need fees & users, contributions need donations, households & users.
       await seedUsers(tx, mockDatabase.users);
       await seedSessions(tx, mockDatabase.sessions);
       await seedHouseholds(tx, mockDatabase.households);
       await seedResidents(tx, mockDatabase.residents);
+      await seedFees(tx, mockDatabase.fees);
+      await seedFeePayments(tx, mockDatabase.feePayments);
+      await seedDonations(tx, mockDatabase.donations);
+      await seedDonationRecords(tx, mockDatabase.donationRecords);
     });
 
     return Response.json(

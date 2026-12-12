@@ -1,4 +1,4 @@
-import { createTable, insertMany, type Tx } from "../common/DatabaseFetch";
+import { createTable, upsertMany, type Tx } from "../common/DatabaseFetch";
 import { Tables } from "../common/Schema";
 import type { UserDB, SessionDB, HouseholdDB, ResidentDB, FeeDB, DonationDB, FeePaymentDB, DonationRecordDB } from "../common/Schema";
 
@@ -17,40 +17,40 @@ export type { Tx };
 
 export async function seedUsers(sql: Tx, users: UserDB[]) {
   await createTable(sql, Tables.users);
-  await insertMany(sql, Tables.users, users, { skipExisting: true });
+  await upsertMany(sql, Tables.users, users );
 }
 
 export async function seedSessions(sql: Tx, sessions: SessionDB[]) {
   await createTable(sql, Tables.sessions);
-  await insertMany(sql, Tables.sessions, sessions, { skipExisting: true });
+  await upsertMany(sql, Tables.sessions, sessions );
 }
 
 export async function seedHouseholds(sql: Tx, households: HouseholdDB[]) {
   await createTable(sql, Tables.households);
-  await insertMany(sql, Tables.households, households, { skipExisting: true });
+  await upsertMany(sql, Tables.households, households );
 }
 
 export async function seedResidents(sql: Tx, residents: ResidentDB[]) {
   await createTable(sql, Tables.residents);
-  await insertMany(sql, Tables.residents, residents, { skipExisting: true });
+  await upsertMany(sql, Tables.residents, residents );
 }
 
 export async function seedFees(sql: Tx, fees: FeeDB[]) {
   await createTable(sql, Tables.fees);
-  await insertMany(sql, Tables.fees, fees, { skipExisting: true });
+  await upsertMany(sql, Tables.fees, fees );
 }
 
 export async function seedFeePayments(sql: Tx, payments: FeePaymentDB[]) {
   await createTable(sql, Tables.payments);
-  await insertMany(sql, Tables.payments, payments, { skipExisting: true });
+  await upsertMany(sql, Tables.payments, payments );
 }
 
 export async function seedDonations(sql: Tx, donations: DonationDB[]) {
   await createTable(sql, Tables.donations);
-  await insertMany(sql, Tables.donations, donations, { skipExisting: true });
+  await upsertMany(sql, Tables.donations, donations );
 }
 
 export async function seedDonationRecords(sql: Tx, records: DonationRecordDB[]) {
   await createTable(sql, Tables.contributions);
-  await insertMany(sql, Tables.contributions, records, { skipExisting: true });
+  await upsertMany(sql, Tables.contributions, records );
 }

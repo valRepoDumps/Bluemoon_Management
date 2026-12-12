@@ -9,8 +9,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:start": "docker compose up -d",
-    "db:stop": "docker compose down -v",
-    "db:restart": "docker compose down -v && docker compose up -d"
+    "db:stop": "docker compose down",
+    "db:restart": "docker compose down && docker compose up -d",
+    "db:delete"
   },
   "dependencies": {
     "@solidjs/router": "^1.0.0",

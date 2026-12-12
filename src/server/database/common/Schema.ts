@@ -2,7 +2,7 @@
 import type { UUID } from '../../../types/UUID';
 import type { UserRole } from '~/types/User';
 import type { HouseholdStatus } from '~/types/Household';
-import type { HouseHoldID } from '~/types/Ids';
+import type { HouseHoldID, FeeID, DonationID, DonationRecordID, PaymentID } from '~/types/Ids';
 
 /** One column. T = its TypeScript type, `sql` = its Postgres definition. */
 export interface Col<T> {
@@ -48,6 +48,34 @@ export const Schema = {
     birthDate: col<string>('DATE NOT NULL'),
     relationship: col<string>('VARCHAR(50) NOT NULL'),
   },
+  fees: {
+    id: col<FeeID>('UUID PRIMARY KEY'),
+    householdId: col<HouseHoldID>(`UUID NOT NULL ${fk('households')}`),
+    feeName: col<string>('VARCHAR(255) NOT NULL'),
+    amountDue: col<number>('INTEGER NOT NULL CHECK (amount_due >= 0)'),
+    dueDate: col<string>('DATE NOT NULL'),
+  },
+  payments: {
+    id: col<PaymentID>('UUID PRIMARY KEY'),
+    feeId: col<FeeID>(`UUID NOT NULL ${fk('fees')}`),
+    amount: col<number>('INTEGER NOT NULL CHECK (amount > 0)'),
+    paymentDate: col<string>('TIMESTAMPTZ NOT NULL'),
+    recordedBy: col<UUID>(`UUID NOT NULL ${fk('users')}`),
+  },
+  donations: {
+    id: col<DonationID>('UUID PRIMARY KEY'),
+    name: col<string>('VARCHAR(255) NOT NULL'),
+    startDate: col<string>('DATE NOT NULL'),
+    endDate: col<string | null>('DATE'),
+  },
+  contributions: {
+    id: col<DonationRecordID>('UUID PRIMARY KEY'),
+    donationId: col<DonationID>(`UUID NOT NULL ${fk('donations')}`),
+    householdId: col<HouseHoldID>(`UUID NOT NULL ${fk('households')}`),
+    amount: col<number>('INTEGER NOT NULL CHECK (amount > 0)'),
+    contributionDate: col<string>('TIMESTAMPTZ NOT NULL'),
+    recordedBy: col<UUID>(`UUID NOT NULL ${fk('users')}`),
+  },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 } satisfies Record<string, { id: Col<UUID> } & Record<string, Col<any>>>;
 
@@ -79,7 +107,10 @@ export type UserDB = Row<typeof Tables.users>;
 export type SessionDB = Row<typeof Tables.sessions>;
 export type HouseholdDB = Row<typeof Tables.households>;
 export type ResidentDB = Row<typeof Tables.residents>;
-
+export type FeeDB = Row<typeof Tables.fees>;
+export type FeePaymentDB = Row<typeof Tables.payments>;
+export type DonationDB = Row<typeof Tables.donations>;
+export type DonationRecordDB = Row<typeof Tables.contributions>;
 /* ---- Enum-like access to DB names (derived, nothing to edit) ---- */
 
 // Type-level snake_case, so Columns.users.passwordHash has the literal type 'password_hash'

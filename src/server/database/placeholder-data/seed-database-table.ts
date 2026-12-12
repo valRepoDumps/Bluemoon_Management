@@ -1,6 +1,6 @@
 import { createTable, insertMany, type Tx } from "../common/DatabaseFetch";
 import { Tables } from "../common/Schema";
-import type { UserDB, SessionDB, HouseholdDB, ResidentDB } from "../common/Schema";
+import type { UserDB, SessionDB, HouseholdDB, ResidentDB, FeeDB, DonationDB, FeePaymentDB, DonationRecordDB } from "../common/Schema";
 
 // Re-exported so existing `import type { Tx } from ".../seed-database-table"` keeps working.
 export type { Tx };
@@ -33,4 +33,24 @@ export async function seedHouseholds(sql: Tx, households: HouseholdDB[]) {
 export async function seedResidents(sql: Tx, residents: ResidentDB[]) {
   await createTable(sql, Tables.residents);
   await insertMany(sql, Tables.residents, residents, { skipExisting: true });
+}
+
+export async function seedFees(sql: Tx, fees: FeeDB[]) {
+  await createTable(sql, Tables.fees);
+  await insertMany(sql, Tables.fees, fees, { skipExisting: true });
+}
+
+export async function seedFeePayments(sql: Tx, payments: FeePaymentDB[]) {
+  await createTable(sql, Tables.payments);
+  await insertMany(sql, Tables.payments, payments, { skipExisting: true });
+}
+
+export async function seedDonations(sql: Tx, donations: DonationDB[]) {
+  await createTable(sql, Tables.donations);
+  await insertMany(sql, Tables.donations, donations, { skipExisting: true });
+}
+
+export async function seedDonationRecords(sql: Tx, records: DonationRecordDB[]) {
+  await createTable(sql, Tables.contributions);
+  await insertMany(sql, Tables.contributions, records, { skipExisting: true });
 }

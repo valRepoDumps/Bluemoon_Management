@@ -1,25 +1,50 @@
 import type { UserDB, SessionDB, HouseholdDB, ResidentDB, FeeDB, DonationDB, DonationRecordDB, FeePaymentDB } from '../common/Schema';
-import { generateUUID } from '~/types/UUID';
+import { generateUUID, UUID } from '~/types/UUID';
 import { UserRole } from '~/types/User';
 import { HouseholdStatus } from '~/types/Household';
 import { hashPasswordSync, verifyPasswordSync} from '../../service/password-hash';
-// 1. Generate every id once, up front, so records can reference each other
+// use static uuid to allow insert into table later witout error
 const ids = {
-  users: { huong: generateUUID(), admin: generateUUID(), manager: generateUUID() },
-  sessions: { huong: generateUUID() },
-  households: { h1203: generateUUID(), h1204: generateUUID(), h1205: generateUUID() },
-  residents: { r1: generateUUID(), r2: generateUUID(), r3: generateUUID() },
-  fees: {
-    mgmt1203Nov: generateUUID(),
-    parking1203Nov: generateUUID(),
-    mgmt1204Nov: generateUUID(),
-    mgmt1203Dec: generateUUID(),
-    mgmt1204Dec: generateUUID(),
+  users: {
+    huong:   "10000000-0000-4000-8000-000000000001",
+    admin:   "10000000-0000-4000-8000-000000000002",
+    manager: "10000000-0000-4000-8000-000000000003",
   },
-  feePayments: { pay1: generateUUID(), pay2: generateUUID(), pay3: generateUUID() },
-  donations: { poor: generateUUID(), study: generateUUID() },
-  donationRecords: { dr1: generateUUID(), dr2: generateUUID(), dr3: generateUUID() },
-};
+  sessions: {
+    huong: "20000000-0000-4000-8000-000000000001",
+  },
+  households: {
+    h1203: "30000000-0000-4000-8000-000000000001",
+    h1204: "30000000-0000-4000-8000-000000000002",
+    h1205: "30000000-0000-4000-8000-000000000003",
+  },
+  residents: {
+    r1: "40000000-0000-4000-8000-000000000001",
+    r2: "40000000-0000-4000-8000-000000000002",
+    r3: "40000000-0000-4000-8000-000000000003",
+  },
+  fees: {
+    mgmt1203Nov:    "50000000-0000-4000-8000-000000000001",
+    parking1203Nov: "50000000-0000-4000-8000-000000000002",
+    mgmt1204Nov:    "50000000-0000-4000-8000-000000000003",
+    mgmt1203Dec:    "50000000-0000-4000-8000-000000000004",
+    mgmt1204Dec:    "50000000-0000-4000-8000-000000000005",
+  },
+  feePayments: {
+    pay1: "60000000-0000-4000-8000-000000000001",
+    pay2: "60000000-0000-4000-8000-000000000002",
+    pay3: "60000000-0000-4000-8000-000000000003",
+  },
+  donations: {
+    poor:  "70000000-0000-4000-8000-000000000001",
+    study: "70000000-0000-4000-8000-000000000002",
+  },
+  donationRecords: {
+    dr1: "80000000-0000-4000-8000-000000000001",
+    dr2: "80000000-0000-4000-8000-000000000002",
+    dr3: "80000000-0000-4000-8000-000000000003",
+  },
+} satisfies Record<string, Record<string, UUID>>;
 
 // 2. Annotate the type instead of using `as X[]`, so the compiler checks the data
 export const mockUsers: UserDB[] = [
@@ -127,8 +152,8 @@ export const mockFees: FeeDB[] = [
 ];
 
 export const mockFeePayments: FeePaymentDB[] = [
-  { id: ids.feePayments.pay1, feeId: ids.fees.mgmt1203Nov, amount: 850000, paymentDate: "2026-11-20T03:15:00Z", recordedBy: ids.users.huong },
-  { id: ids.feePayments.pay2, feeId: ids.fees.parking1203Nov, amount: 120000, paymentDate: "2026-11-20T03:16:00Z", recordedBy: ids.users.huong },
+  { id: ids.feePayments.pay1, feeId: ids.fees.mgmt1203Nov, amount: 650000, paymentDate: "2026-11-20T03:15:00Z", recordedBy: ids.users.huong },
+  { id: ids.feePayments.pay2, feeId: ids.fees.mgmt1203Dec, amount: 20000, paymentDate: "2026-11-20T03:16:00Z", recordedBy: ids.users.huong },
   { id: ids.feePayments.pay3, feeId: ids.fees.mgmt1204Nov, amount: 500000, paymentDate: "2026-11-28T08:40:00Z", recordedBy: ids.users.huong },
 ];
 

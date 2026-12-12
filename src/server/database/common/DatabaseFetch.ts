@@ -7,6 +7,7 @@ let sqlInstance: postgres.Sql | null = null;
 // Use a plain postgres(url) connection (no `transform` option).
 // Works with both the main connection and a transaction handle.
 export type Tx = postgres.Sql | postgres.TransactionSql;
+const MAX_PARAMS = 65_534; // Postgres bind-parameter limit per statement
 
 /**
  * Column-equality filter for database fetches, evaluated in SQL (not in JS).
@@ -57,7 +58,31 @@ export async function getOne<K extends TableName>(
     return rows[0] ? toObject(name, rows[0]) : null;
 }
 
-const MAX_PARAMS = 65_534; // Postgres bind-parameter limit per statement
+/** Shared by insertMany and upsertMany. `conflict` builds the ON CONFLICT part from the column list. */
+async function insertRows<K extends TableName>(
+  sql: Tx,
+  name: K,
+  objects: Row<K>[],
+  conflict: (columns: string[]) => ReturnType<Tx>,
+): Promise<void> {
+  if (objects.length === 0) return;
+
+  const fields = Object.keys(Schema[name]);
+  const columns = fields.map(snake);
+  const rows = objects.map((obj) =>
+    Object.fromEntries(fields.map((field) => [snake(field), (obj as Record<string, unknown>)[field]])),
+  ) as postgres.Row[];
+
+  const onConflict = conflict(columns);
+  const chunkSize = Math.max(1, Math.floor(MAX_PARAMS / columns.length));
+  for (let i = 0; i < rows.length; i += chunkSize) {
+    await sql`
+      INSERT INTO ${sql(snake(name))} ${sql(rows.slice(i, i + chunkSize), ...columns)}
+      ${onConflict}
+    `;
+  }
+}
+
 
 /* ---------------- Inserting ---------------- */
 export interface InsertOptions {
@@ -66,6 +91,7 @@ export interface InsertOptions {
 }
 
 export async function insertMany<K extends TableName>(
+
   sql: Tx,
   name: K,
   objects: Row<K>[],
@@ -80,6 +106,7 @@ export async function insertMany<K extends TableName>(
   ) as postgres.Row[];
 
   const chunkSize = Math.max(1, Math.floor(MAX_PARAMS / columns.length));
+
   for (let i = 0; i < rows.length; i += chunkSize) {
     await sql`
       INSERT INTO ${sql(snake(name))} ${sql(rows.slice(i, i + chunkSize), ...columns)}
@@ -152,7 +179,41 @@ export async function deleteMany<K extends TableName>(
 export const deleteById = async <K extends TableName>(sql: Tx, name: K, id: UUID) =>
   (await deleteMany(sql, name, { id } as FetchFilter<K>)) > 0;
 
+/**
+ * Insert, and if a row with the same id already exists, overwrite its other columns.
+ * Matches by id only, so a different id with the same email still fails.
+ */
+export async function upsertMany<K extends TableName>(
+  sql: Tx,
+  name: K,
+  objects: Row<K>[],
+): Promise<void> {
+  if (objects.length === 0) return;
 
+  const fields = Object.keys(Schema[name]);
+  const columns = fields.map(snake);
+  const rows = objects.map((obj) =>
+    Object.fromEntries(fields.map((field) => [snake(field), (obj as Record<string, unknown>)[field]])),
+  ) as postgres.Row[];
+
+  // "name" = EXCLUDED."name", "email" = EXCLUDED."email", ... (every column except id)
+  // Column names come from Schema, not user input, so building the string is safe.
+  const setList = columns
+    .filter((c) => c !== "id")
+    .map((c) => `${quoteIdent(c)} = EXCLUDED.${quoteIdent(c)}`)
+    .join(", ");
+
+  const chunkSize = Math.max(1, Math.floor(MAX_PARAMS / columns.length));
+  for (let i = 0; i < rows.length; i += chunkSize) {
+    await sql`
+      INSERT INTO ${sql(snake(name))} ${sql(rows.slice(i, i + chunkSize), ...columns)}
+      ON CONFLICT (id) DO UPDATE SET ${sql.unsafe(setList)}
+    `;
+  }
+}
+
+export const upsertOne = <K extends TableName>(sql: Tx, name: K, object: Row<K>) =>
+  upsertMany(sql, name, [object]);
 /**** Constraints **** */
 
 // DDL can't use bind parameters, so identifiers and literals are escaped by hand.

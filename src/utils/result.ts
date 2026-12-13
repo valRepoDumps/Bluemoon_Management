@@ -19,11 +19,11 @@ export type Result<T = void, E = string> = { ok: true; data: T } | { ok: false; 
  * Generate an ok result with data
  */
 // Overload 1: If T is void, allow no arguments
-export function ok(): Result<void, never>;
+export function Ok(): Result<void, never>;
 // Overload 2: If T is anything else, require the data argument
-export function ok<T>(data: T): Result<T, never>;
+export function Ok<T>(data: T): Result<T, never>;
 // Implementation
-export function ok<T = void, E = never>(data?: T): Result<T, E> {
+export function Ok<T = void, E = never>(data?: T): Result<T, E> {
   return { ok: true, data: data as T };
 }
 

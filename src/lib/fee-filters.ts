@@ -1,7 +1,14 @@
 import type { FeeView } from "~/server/service/fees";
 import { FeeStatus } from "~/types/Payments";
 
-export type QuarterFilter = "ALL" | "Q1" | "Q2" | "Q3" | "Q4";
+export enum Quarter {
+  Q1 = "Q1",
+  Q2 = "Q2",
+  Q3 = "Q3",
+  Q4 = "Q4",
+}
+
+export type QuarterFilter = "ALL" | Quarter;
 export type StatusFilter = "ALL" | "PAID" | "UNPAID_GROUP";
 
 export interface FeeFilterOptions {
@@ -22,15 +29,15 @@ export function getRemainingAmount(fee: Pick<FeeView, "amountDue" | "paidAmount"
  * Assumption: Because the database schema has no separate billing-period column,
  * `dueDate` is used as the basis for quarter classification.
  */
-export function getQuarterFromDate(dueDate: string): Exclude<QuarterFilter, "ALL"> | null {
+export function getQuarterFromDate(dueDate: string): Quarter | null {
   const parts = dueDate.split("-");
   if (parts.length < 2) return null;
   const month = Number(parts[1]);
   if (!Number.isInteger(month) || month < 1 || month > 12) return null;
-  if (month <= 3) return "Q1";
-  if (month <= 6) return "Q2";
-  if (month <= 9) return "Q3";
-  return "Q4";
+ if (month <= 3) return Quarter.Q1;
+if (month <= 6) return Quarter.Q2;
+if (month <= 9) return Quarter.Q3;
+return Quarter.Q4;
 }
 
 /**

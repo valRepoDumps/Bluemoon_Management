@@ -3,6 +3,7 @@ import { createEffect, createMemo, createSignal, For, type JSX, Show, splitProps
 import { createStore, unwrap } from "solid-js/store";
 import { requireUserQuery } from "~/lib/auth";
 import {
+  Quarter,
   filterFees,
   getAvailableYears,
   getRemainingAmount,
@@ -310,10 +311,10 @@ export default function FeeManagementPage() {
                     class={inputClass}
                   >
                     <option value="ALL">Tất cả các quý</option>
-                    <option value="Q1">Quý 1 (Tháng 1 - 3)</option>
-                    <option value="Q2">Quý 2 (Tháng 4 - 6)</option>
-                    <option value="Q3">Quý 3 (Tháng 7 - 9)</option>
-                    <option value="Q4">Quý 4 (Tháng 10 - 12)</option>
+                  <option value={Quarter.Q1}>Quý 1 (Tháng 1 - 3)</option>
+<option value={Quarter.Q2}>Quý 2 (Tháng 4 - 6)</option>
+<option value={Quarter.Q3}>Quý 3 (Tháng 7 - 9)</option>
+<option value={Quarter.Q4}>Quý 4 (Tháng 10 - 12)</option>
                   </select>
                 </label>
 

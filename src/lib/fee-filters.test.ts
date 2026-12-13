@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  Quarter,
   filterFees,
   getAvailableYears,
   getQuarterFromDate,
@@ -31,14 +32,14 @@ describe("getRemainingAmount", () => {
 
 describe("getQuarterFromDate", () => {
   it("maps months to Q1-Q4", () => {
-    expect(getQuarterFromDate("2026-01-15")).toBe("Q1");
-    expect(getQuarterFromDate("2026-03-31")).toBe("Q1");
-    expect(getQuarterFromDate("2026-04-01")).toBe("Q2");
-    expect(getQuarterFromDate("2026-06-30")).toBe("Q2");
-    expect(getQuarterFromDate("2026-07-01")).toBe("Q3");
-    expect(getQuarterFromDate("2026-09-30")).toBe("Q3");
-    expect(getQuarterFromDate("2026-10-01")).toBe("Q4");
-    expect(getQuarterFromDate("2026-12-31")).toBe("Q4");
+    expect(getQuarterFromDate("2026-01-15")).toBe(Quarter.Q1);
+    expect(getQuarterFromDate("2026-03-31")).toBe(Quarter.Q1);
+    expect(getQuarterFromDate("2026-04-01")).toBe(Quarter.Q2);
+    expect(getQuarterFromDate("2026-06-30")).toBe(Quarter.Q2);
+    expect(getQuarterFromDate("2026-07-01")).toBe(Quarter.Q3);
+    expect(getQuarterFromDate("2026-09-30")).toBe(Quarter.Q3);
+    expect(getQuarterFromDate("2026-10-01")).toBe(Quarter.Q4);
+    expect(getQuarterFromDate("2026-12-31")).toBe(Quarter.Q4);
   });
 
   it("returns null for invalid dates", () => {
@@ -109,10 +110,10 @@ describe("filterFees", () => {
   });
 
   it("filters by quarter", () => {
-    expect(filterFees(sampleFees, { quarter: "Q1", year: "ALL", status: "ALL" })).toHaveLength(1);
-    expect(filterFees(sampleFees, { quarter: "Q2", year: "ALL", status: "ALL" })).toHaveLength(1);
-    expect(filterFees(sampleFees, { quarter: "Q3", year: "ALL", status: "ALL" })).toHaveLength(1);
-    expect(filterFees(sampleFees, { quarter: "Q4", year: "ALL", status: "ALL" })).toHaveLength(2);
+    expect(filterFees(sampleFees, { quarter: Quarter.Q1, year: "ALL", status: "ALL" })).toHaveLength(1);
+    expect(filterFees(sampleFees, { quarter: Quarter.Q2, year: "ALL", status: "ALL" })).toHaveLength(1);
+    expect(filterFees(sampleFees, { quarter: Quarter.Q3, year: "ALL", status: "ALL" })).toHaveLength(1);
+    expect(filterFees(sampleFees, { quarter: Quarter.Q4, year: "ALL", status: "ALL" })).toHaveLength(2);
   });
 
   it("filters by year", () => {
@@ -137,7 +138,7 @@ describe("filterFees", () => {
   });
 
   it("combines quarter, year, and status filters", () => {
-    const result = filterFees(sampleFees, { quarter: "Q4", year: "2026", status: "UNPAID_GROUP" });
+    const result = filterFees(sampleFees, { quarter: Quarter.Q4, year: "2026", status: "UNPAID_GROUP" });
     expect(result).toHaveLength(1);
     expect(result[0]?.feeName).toBe("Phí Q4 chưa đóng");
   });

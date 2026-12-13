@@ -380,6 +380,7 @@ export default function FeeManagementPage() {
                               <th class="px-4 py-3 text-right">Còn thiếu</th>
                               <th class="px-4 py-3">Hạn đóng</th>
                               <th class="px-4 py-3 text-center">Trạng thái</th>
+                              <th class="px-4 py-3 text-center">Hành Động</th>
                             </tr>
                           </thead>
                           <tbody class="divide-y divide-slate-100">
@@ -416,6 +417,28 @@ export default function FeeManagementPage() {
                                       >
                                         {fee.status}
                                       </span>
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-center">
+                                      <a
+                                        type="button"
+                                        href={"/dashboard/fees/" + fee.id}
+                                        title="Mở"
+                                        aria-label="Mở"
+                                        class="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-indigo-50 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                      >
+                                        <svg
+                                          xmlns="http://www.w3.org/2000/svg"
+                                          viewBox="0 0 16 16"
+                                          fill="currentColor"
+                                          class="size-4"
+                                        >
+                                          <path
+                                            fill-rule="evenodd"
+                                            d="M2 8a.75.75 0 0 1 .75-.75h8.69L8.22 4.03a.75.75 0 0 1 1.06-1.06l4.5 4.5a.75.75 0 0 1 0 1.06l-4.5 4.5a.75.75 0 0 1-1.06-1.06l3.22-3.22H2.75A.75.75 0 0 1 2 8Z"
+                                            clip-rule="evenodd"
+                                          />
+                                        </svg>
+                                      </a>
                                     </td>
                                   </tr>
                                 );

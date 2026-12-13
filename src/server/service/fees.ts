@@ -1,25 +1,16 @@
-import {
-  getMany,
-  getOne,
-  insertOne,
-  type Tx,
-} from "~/server/database/common/DatabaseFetch";
+import { getMany, getOne, insertOne, type Tx } from "~/server/database/common/DatabaseFetch";
 import { Tables } from "~/server/database/common/Schema";
 import { getSessionUser, isSameOriginRequest } from "~/server/service/auth";
 import type { FeeID, HouseHoldID } from "~/types/Ids";
-import { FeeStatus } from "~/types/Payments";
+import { FeePayment, FeeStatus } from "~/types/Payments";
 import { UserRole } from "~/types/User";
 import { generateUUID, isUUID } from "~/types/UUID";
-import { Err, Ok, type Result } from "~/utils/result";
+import { Err, Ok, Result } from "~/utils/result";
 
 export { FeeStatus };
 
 const MAX_PG_INT = 2_147_483_647;
-const ALLOWED_ROLES: string[] = [
-  UserRole.ADMIN,
-  UserRole.MANAGER,
-  UserRole.STAFF,
-];
+const ALLOWED_ROLES: string[] = [UserRole.ADMIN, UserRole.MANAGER, UserRole.STAFF];
 
 export interface FeeView {
   id: FeeID;
@@ -84,10 +75,7 @@ export async function createFeeForRequest(
   }
 
   const parsedDate = new Date(`${dueDate}T00:00:00.000Z`);
-  if (
-    Number.isNaN(parsedDate.getTime()) ||
-    parsedDate.toISOString().slice(0, 10) !== dueDate
-  ) {
+  if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== dueDate) {
     return Err("Hạn đóng không hợp lệ.");
   }
 
@@ -105,7 +93,7 @@ export async function createFeeForRequest(
       dueDate,
     });
 
-return Ok();
+    return Ok();
   } catch (error) {
     console.error("Create fee error:", error);
     return Err("Không thể thêm khoản phí. Vui lòng thử lại.");
@@ -115,10 +103,7 @@ return Ok();
 /**
  * Lists all fee records along with household number, total paid amount, and computed status.
  */
-export async function getFeesForRequest(
-  sql: Tx,
-  request: Request,
-): Promise<Result<FeeView[]>> {
+export async function getFeesForRequest(sql: Tx, request: Request): Promise<Result<FeeView[]>> {
   const session = await getSessionUser(sql, request);
   if (!session) {
     return Err("Unauthenticated");
@@ -131,16 +116,11 @@ export async function getFeesForRequest(
       getMany(sql, Tables.payments),
     ]);
 
-    const householdNumberById = new Map(
-      households.map((h) => [h.id, String(h.number)]),
-    );
+    const householdNumberById = new Map(households.map((h) => [h.id, String(h.number)]));
 
     const paidByFeeId = new Map<FeeID, number>();
     for (const payment of payments) {
-      paidByFeeId.set(
-        payment.feeId,
-        (paidByFeeId.get(payment.feeId) ?? 0) + payment.amount,
-      );
+      paidByFeeId.set(payment.feeId, (paidByFeeId.get(payment.feeId) ?? 0) + payment.amount);
     }
 
     const today = new Date().toISOString().slice(0, 10);
@@ -179,9 +159,59 @@ export async function getFeesForRequest(
         a.feeName.localeCompare(b.feeName),
     );
 
-  return Ok(views);
+    return Ok(views);
   } catch (error) {
     console.error("Get fees error:", error);
     return Err("Không thể tải danh sách khoản phí. Vui lòng thử lại.");
+  }
+}
+
+export async function getFeePayments(
+  sql: Tx,
+  request: Request,
+  feeId: FeeID,
+): Promise<Result<FeePayment[]>> {
+  const session = await getSessionUser(sql, request);
+  if (!session) {
+    return Err("Unauthenticated");
+  }
+  try {
+    const payments = await getMany(sql, "payments", { feeId: feeId });
+    return Ok(
+      payments.map((p) => {
+        return {
+          ...p,
+        } satisfies FeePayment;
+      }),
+    );
+  } catch (error) {
+    console.error("Get fee payments error:", error);
+    return Err("Không thể tải danh sách thanh toán. Vui lòng thử lại.");
+  }
+}
+
+export interface NewFeePaymentDTO extends Omit<Partial<FeePayment>, "id"> {}
+export async function createFeePayment(
+  sql: Tx,
+  request: Request,
+  newPayment: NewFeePaymentDTO,
+): Promise<Result> {
+  const session = await getSessionUser(sql, request);
+  if (!session) {
+    return Err("Unauthenticated");
+  }
+
+  try {
+    const payments = await insertOne(sql, "payments", newPayment);
+    return Ok(
+      payments.map((p) => {
+        return {
+          ...p,
+        } satisfies FeePayment;
+      }),
+    );
+  } catch (error) {
+    console.error("Create fee payments error:", error);
+    return Err("Không thể tạo thanh toán. Vui lòng thử lại.");
   }
 }

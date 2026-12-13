@@ -1,8 +1,8 @@
 // THE file to edit when tables, columns or DB object types change.
-import type { UUID } from '../../../types/UUID';
-import type { UserRole } from '~/types/User';
-import type { HouseholdStatus } from '~/types/Household';
-import type { HouseHoldID, FeeID, DonationID, DonationRecordID, PaymentID } from '~/types/Ids';
+import type { HouseholdStatus } from "~/types/Household";
+import type { DonationID, DonationRecordID, FeeID, HouseHoldID, PaymentID } from "~/types/Ids";
+import type { UserRole } from "~/types/User";
+import type { UUID } from "../../../types/UUID";
 
 /** One column. T = its TypeScript type, `sql` = its Postgres definition. */
 export interface Col<T> {
@@ -12,69 +12,69 @@ export interface Col<T> {
 const col = <T>(sql: string) => ({ sql }) as Col<T>;
 
 // DB names are the snake_case of the keys below: users.passwordHash -> users.password_hash
-export const snake = (s: string) => s.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
+export const snake = (s: string) => s.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase());
 const fk = (table: string) => `REFERENCES "${snake(table)}"(id)`;
 
 // Key order = creation order (a table must come after the tables it references).
 export const Schema = {
   users: {
-    id: col<UUID>('UUID PRIMARY KEY'),
-    email: col<string>('VARCHAR(255) NOT NULL UNIQUE'),
-    passwordHash: col<string>('VARCHAR(255) NOT NULL'),
-    name: col<string>('VARCHAR(255) NOT NULL'),
-    role: col<UserRole>('VARCHAR(50) NOT NULL'),
-    createdAt: col<string>('TIMESTAMPTZ NOT NULL'),
-    updatedAt: col<string>('TIMESTAMPTZ NOT NULL'),
-    deletedAt: col<string | null>('TIMESTAMPTZ'),
+    id: col<UUID>("UUID PRIMARY KEY"),
+    email: col<string>("VARCHAR(255) NOT NULL UNIQUE"),
+    passwordHash: col<string>("VARCHAR(255) NOT NULL"),
+    name: col<string>("VARCHAR(255) NOT NULL"),
+    role: col<UserRole>("VARCHAR(50) NOT NULL"),
+    createdAt: col<string>("TIMESTAMPTZ NOT NULL"),
+    updatedAt: col<string>("TIMESTAMPTZ NOT NULL"),
+    deletedAt: col<string | null>("TIMESTAMPTZ"),
   },
   sessions: {
-    id: col<UUID>('UUID PRIMARY KEY'),
-    userId: col<UUID>(`UUID NOT NULL ${fk('users')}`),
-    token: col<string>('VARCHAR(255) NOT NULL'),
-    createdAt: col<string>('TIMESTAMPTZ NOT NULL'),
-    expiresAt: col<string>('TIMESTAMPTZ NOT NULL'),
+    id: col<UUID>("UUID PRIMARY KEY"),
+    userId: col<UUID>(`UUID NOT NULL ${fk("users")}`),
+    token: col<string>("VARCHAR(255) NOT NULL"),
+    createdAt: col<string>("TIMESTAMPTZ NOT NULL"),
+    expiresAt: col<string>("TIMESTAMPTZ NOT NULL"),
   },
   households: {
-    id: col<UUID>('UUID PRIMARY KEY'),
-    headId: col<UUID | null>('UUID'),
-    number: col<number>('INTEGER NOT NULL'),
-    status: col<HouseholdStatus>('VARCHAR(50) NOT NULL'),
+    id: col<UUID>("UUID PRIMARY KEY"),
+    headId: col<UUID | null>("UUID"),
+    number: col<number>("INTEGER NOT NULL"),
+    status: col<HouseholdStatus>("VARCHAR(50) NOT NULL"),
   },
   residents: {
-    id: col<UUID>('UUID PRIMARY KEY'),
-    householdId: col<HouseHoldID>(`UUID NOT NULL ${fk('households')}`),
-    name: col<string>('VARCHAR(255) NOT NULL'),
-    phoneNumber: col<string | null>('VARCHAR(20)'),
-    birthDate: col<string>('DATE NOT NULL'),
-    relationship: col<string>('VARCHAR(50) NOT NULL'),
+    id: col<UUID>("UUID PRIMARY KEY"),
+    householdId: col<HouseHoldID>(`UUID NOT NULL ${fk("households")}`),
+    name: col<string>("VARCHAR(255) NOT NULL"),
+    phoneNumber: col<string | null>("VARCHAR(20)"),
+    birthDate: col<string>("DATE NOT NULL"),
+    relationship: col<string>("VARCHAR(50) NOT NULL"),
   },
   fees: {
-    id: col<FeeID>('UUID PRIMARY KEY'),
-    householdId: col<HouseHoldID>(`UUID NOT NULL ${fk('households')}`),
-    feeName: col<string>('VARCHAR(255) NOT NULL'),
-    amountDue: col<number>('INTEGER NOT NULL CHECK (amount_due >= 0)'),
-    dueDate: col<string>('DATE NOT NULL'),
+    id: col<FeeID>("UUID PRIMARY KEY"),
+    householdId: col<HouseHoldID>(`UUID NOT NULL ${fk("households")}`),
+    feeName: col<string>("VARCHAR(255) NOT NULL"),
+    amountDue: col<number>("INTEGER NOT NULL CHECK (amount_due >= 0)"),
+    dueDate: col<string>("DATE NOT NULL"),
   },
   payments: {
-    id: col<PaymentID>('UUID PRIMARY KEY'),
-    feeId: col<FeeID>(`UUID NOT NULL ${fk('fees')}`),
-    amount: col<number>('INTEGER NOT NULL CHECK (amount > 0)'),
-    paymentDate: col<string>('TIMESTAMPTZ NOT NULL'),
-    recordedBy: col<UUID>(`UUID NOT NULL ${fk('users')}`),
+    id: col<PaymentID>("UUID PRIMARY KEY"),
+    feeId: col<FeeID>(`UUID NOT NULL ${fk("fees")}`),
+    amount: col<number>("INTEGER NOT NULL CHECK (amount > 0)"),
+    paymentDate: col<string>("TIMESTAMPTZ NOT NULL"),
+    recordedBy: col<UUID>(`UUID NOT NULL ${fk("users")}`),
   },
   donations: {
-    id: col<DonationID>('UUID PRIMARY KEY'),
-    name: col<string>('VARCHAR(255) NOT NULL'),
-    startDate: col<string>('DATE NOT NULL'),
-    endDate: col<string | null>('DATE'),
+    id: col<DonationID>("UUID PRIMARY KEY"),
+    name: col<string>("VARCHAR(255) NOT NULL"),
+    startDate: col<string>("DATE NOT NULL"),
+    endDate: col<string | null>("DATE"),
   },
   contributions: {
-    id: col<DonationRecordID>('UUID PRIMARY KEY'),
-    donationId: col<DonationID>(`UUID NOT NULL ${fk('donations')}`),
-    householdId: col<HouseHoldID>(`UUID NOT NULL ${fk('households')}`),
-    amount: col<number>('INTEGER NOT NULL CHECK (amount > 0)'),
-    contributionDate: col<string>('TIMESTAMPTZ NOT NULL'),
-    recordedBy: col<UUID>(`UUID NOT NULL ${fk('users')}`),
+    id: col<DonationRecordID>("UUID PRIMARY KEY"),
+    donationId: col<DonationID>(`UUID NOT NULL ${fk("donations")}`),
+    householdId: col<HouseHoldID>(`UUID NOT NULL ${fk("households")}`),
+    amount: col<number>("INTEGER NOT NULL CHECK (amount > 0)"),
+    contributionDate: col<string>("TIMESTAMPTZ NOT NULL"),
+    recordedBy: col<UUID>(`UUID NOT NULL ${fk("users")}`),
   },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 } satisfies Record<string, { id: Col<UUID> } & Record<string, Col<any>>>;

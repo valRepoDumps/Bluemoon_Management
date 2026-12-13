@@ -1,5 +1,4 @@
-import { Household } from "./Household";
-import { HouseHoldID, FeeID, DonationID, DonationRecordID, PaymentID } from "./Ids";
+import { DonationID, DonationRecordID, FeeID, HouseHoldID, PaymentID } from "./Ids";
 
 export enum FeeStatus {
   PAID = "Đã đóng",
@@ -9,26 +8,26 @@ export enum FeeStatus {
 }
 
 export interface Donation {
-    donation_id: DonationID;
-    name: string;
-    start_date: string;
-    end_date?: string;
+  donation_id: DonationID;
+  name: string;
+  start_date: string;
+  end_date?: string;
 }
 
 export interface Fee {
-    fee_id: FeeID;
-    household_id: HouseHoldID;
-    fee_name: string;
-    amount_due: number;
-    due_date: string;
-}   
+  fee_id: FeeID;
+  household_id: HouseHoldID;
+  fee_name: string;
+  amount_due: number;
+  due_date: string;
+}
 
 export interface FeePayment {
   id: PaymentID;
   feeId: FeeID;
   amount: number;
   paymentDate: string;
-  recordedBy: number;    
+  recordedBy: string;
 }
 
 export interface DonationRecord {
@@ -37,5 +36,5 @@ export interface DonationRecord {
   householdId: HouseHoldID;
   amount: number;
   contributionDate: string;
-  recordedBy: number;     
+  recordedBy: number;
 }

@@ -1,14 +1,14 @@
 import { A, createAsync, revalidate, useAction, useParams } from "@solidjs/router";
 import { createSignal, For, Show } from "solid-js";
-import { createStore, unwrap } from "solid-js/store";
+import { createStore } from "solid-js/store";
 import { requireUserQuery } from "~/lib/auth";
 import { getRemainingAmount } from "~/lib/fee-filters";
-import { getFeePaymentsQuery, getFeesQuery } from "~/lib/fees";
+import { createFeePaymentAction, getFeePaymentsQuery, getFeesQuery } from "~/lib/fees";
 
 const inputClass =
   "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
 const cardClass = "rounded-xl border border-slate-200 bg-white shadow-sm";
-
+const baseQR = `https://img.vietqr.io/image/MB-1111111111-compact2.svg?`;
 const formatCurrency = (amount: number) => `${amount.toLocaleString("vi-VN")} đ`;
 const formatDate = (value: string) => {
   if (!value) return "Chưa cập nhật";
@@ -16,15 +16,14 @@ const formatDate = (value: string) => {
   return d ? `${d}/${m}/${y}` : value;
 };
 const today = () => new Date().toLocaleDateString("en-CA"); // yyyy-mm-dd, local time
-const emptyForm = () => ({ amount: "", paidAt: today(), method: "CASH", note: "" });
-const methods: Record<string, string> = { CASH: "Tiền mặt", TRANSFER: "Chuyển khoản" };
+const emptyForm = () => ({ amount: "", paymentDate: today() });
 
 export default function RecordPaymentPage() {
   const params = useParams();
   const user = createAsync(() => requireUserQuery());
   const fees = createAsync(() => getFeesQuery());
   const payments = createAsync(() => getFeePaymentsQuery(params.id!));
-  const submitPayment = useAction(createPaymentAction);
+  const submitPayment = useAction(createFeePaymentAction);
 
   const [form, setForm] = createStore(emptyForm());
   const [saving, setSaving] = createSignal(false);
@@ -63,11 +62,15 @@ export default function RecordPaymentPage() {
     }
     setSaving(true);
     try {
-      const result = await submitPayment({ feeId: params.id!, ...unwrap(form) });
+      const result = await submitPayment({
+        feeId: params.id!,
+        amount,
+        paymentDate: new Date(`${form.paymentDate}T00:00:00`).toISOString(),
+      });
       if (!result.ok) throw new Error(result.error);
       setForm(emptyForm());
       setNotice("Ghi nhận thanh toán thành công!");
-      await revalidate([getFeesQuery.key, getPaymentsQuery.key]);
+      await revalidate([getFeesQuery.key, getFeePaymentsQuery.key]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Đã xảy ra lỗi khi ghi nhận thanh toán.");
     } finally {
@@ -139,7 +142,14 @@ export default function RecordPaymentPage() {
                     </div>
                   </dl>
                 </section>
-
+                <Show when={getRemainingAmount(f()) > 0}>
+                  <PaymentQR
+                    household={f().householdNumber}
+                    feeId={f().id}
+                    typed={form.amount}
+                    remaining={getRemainingAmount(f())}
+                  />
+                </Show>
                 <Show when={getRemainingAmount(f()) > 0}>
                   <form
                     onSubmit={save}
@@ -168,29 +178,8 @@ export default function RecordPaymentPage() {
                         required
                         max={today()}
                         class={inputClass}
-                        value={form.paidAt}
-                        onInput={(e) => setForm("paidAt", e.currentTarget.value)}
-                      />
-                    </label>
-                    <label class="text-sm font-medium text-slate-700">
-                      Hình thức
-                      <select
-                        class={inputClass}
-                        value={form.method}
-                        onChange={(e) => setForm("method", e.currentTarget.value)}
-                      >
-                        <For each={Object.entries(methods)}>
-                          {([value, label]) => <option value={value}>{label}</option>}
-                        </For>
-                      </select>
-                    </label>
-                    <label class="text-sm font-medium text-slate-700">
-                      Ghi chú
-                      <input
-                        maxLength={255}
-                        class={inputClass}
-                        value={form.note}
-                        onInput={(e) => setForm("note", e.currentTarget.value)}
+                        value={form.paymentDate}
+                        onInput={(e) => setForm("paymentDate", e.currentTarget.value)}
                       />
                     </label>
                     <div class="sm:col-span-2">
@@ -221,26 +210,22 @@ export default function RecordPaymentPage() {
                       <table class="min-w-full divide-y divide-slate-200 text-sm">
                         <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                           <tr>
+                            <th class="px-4 py-3">Mã phiếu</th>
                             <th class="px-4 py-3">Ngày</th>
                             <th class="px-4 py-3 text-right">Số tiền</th>
-                            <th class="px-4 py-3">Hình thức</th>
-                            <th class="px-4 py-3">Ghi chú</th>
                           </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                           <For each={history()}>
                             {(p) => (
                               <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-3 text-slate-600">{p.id}</td>
                                 <td class="whitespace-nowrap px-4 py-3 text-slate-600">
-                                  {formatDate(p.paidAt)}
+                                  {new Date(p.paymentDate).toLocaleDateString("vi-VN")}
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3 text-right font-medium text-slate-900">
                                   {formatCurrency(p.amount)}
                                 </td>
-                                <td class="px-4 py-3 text-slate-600">
-                                  {methods[p.method] ?? p.method}
-                                </td>
-                                <td class="px-4 py-3 text-slate-600">{p.note || "-"}</td>
                               </tr>
                             )}
                           </For>
@@ -255,5 +240,41 @@ export default function RecordPaymentPage() {
         </div>
       </main>
     </Show>
+  );
+}
+
+function PaymentQR(props: {
+  household: string;
+  feeId: string | number;
+  typed: string;
+  remaining: number;
+}) {
+  const amount = () => {
+    const n = Number(props.typed);
+    return Number.isInteger(n) && n > 0 && n <= props.remaining ? n : props.remaining;
+  };
+
+  const info = () => `P${props.household} PHI ${String(props.feeId).slice(0, 8)}`.toUpperCase();
+  const src = () =>
+    `${baseQR}?${new URLSearchParams({
+      amount: String(amount()),
+      addInfo: info(),
+      accountName: "BLUEMOON",
+    })}`;
+
+  return (
+    <section class="flex flex-col items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-start">
+      <img src={src()} alt="Mã VietQR chuyển khoản" class="w-64 max-w-full" />
+      <div class="text-md text-slate-600">
+        <h2 class="text-lg font-semibold text-slate-900">Chuyển khoản qua VietQR</h2>
+        <p class="mt-2">
+          Số tiền: <strong class="text-slate-900">{amount().toLocaleString("vi-VN")} đ</strong>
+        </p>
+        <p class="mt-1">
+          Nội dung: <strong class="text-slate-900">{info()}</strong>
+        </p>
+        <p class="mt-3">Sau khi nhận được tiền, hãy ghi nhận thanh toán vào biểu mẫu.</p>
+      </div>
+    </section>
   );
 }

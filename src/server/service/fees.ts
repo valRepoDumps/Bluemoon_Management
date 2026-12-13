@@ -190,7 +190,7 @@ export async function getFeePayments(
   }
 }
 
-export interface NewFeePaymentDTO extends Omit<Partial<FeePayment>, "id"> {}
+export interface NewFeePaymentDTO extends Omit<Partial<FeePayment>, "id" | "recordedBy"> {}
 export async function createFeePayment(
   sql: Tx,
   request: Request,
@@ -201,15 +201,20 @@ export async function createFeePayment(
     return Err("Unauthenticated");
   }
 
+  const { feeId, amount, paymentDate } = newPayment;
+  if (feeId === undefined) return Err("Missing fee ID.");
+  if (amount === undefined) return Err("Missing payment amount.");
+  if (paymentDate === undefined) return Err("Missing payment date.");
+
   try {
-    const payments = await insertOne(sql, "payments", newPayment);
-    return Ok(
-      payments.map((p) => {
-        return {
-          ...p,
-        } satisfies FeePayment;
-      }),
-    );
+    await insertOne(sql, "payments", {
+      id: generateUUID(),
+      feeId,
+      amount,
+      paymentDate,
+      recordedBy: session.user.id,
+    });
+    return Ok();
   } catch (error) {
     console.error("Create fee payments error:", error);
     return Err("Không thể tạo thanh toán. Vui lòng thử lại.");

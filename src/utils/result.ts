@@ -3,13 +3,13 @@
  * @example
  * async function getTodos(): Promise<Result<Todo[]>> {
  *   const res = fetch(`api/todos`);
- *   if (res.ok) return Ok(res.data);
+ *   if (res.ok) return ok(res.data);
  *   return Err(res.error);
  * }
  * @example
  * async function createTodo(todo: Todo): Promise<Result> {
  *   const res = insertTodo(todo);
- *   if(res.ok) return Ok();
+ *   if(res.ok) return ok();
  *   return Err(res.error);
  * }
  */
@@ -35,5 +35,4 @@ export function Err<E>(error: E): Result<never, E> {
 }
 
 export function extractDataOrUndefined(result: Result){
-  
 }

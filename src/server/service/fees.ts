@@ -105,7 +105,7 @@ export async function createFeeForRequest(
       dueDate,
     });
 
-    return Ok();
+return Ok();
   } catch (error) {
     console.error("Create fee error:", error);
     return Err("Không thể thêm khoản phí. Vui lòng thử lại.");
@@ -179,7 +179,7 @@ export async function getFeesForRequest(
         a.feeName.localeCompare(b.feeName),
     );
 
-    return Ok(views);
+  return Ok(views);
   } catch (error) {
     console.error("Get fees error:", error);
     return Err("Không thể tải danh sách khoản phí. Vui lòng thử lại.");

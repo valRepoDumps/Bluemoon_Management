@@ -17,7 +17,9 @@ import {
 import {
   createHouseholdForRequest,
   getHouseholdsForRequest,
+  updateHouseholdForRequest,
   type NewHousehold,
+  type UpdateHousehold,
 } from "~/server/service/households";
 import { HouseholdStatus } from "~/types/Household";
 import { UserRole } from "~/types/User";
@@ -253,5 +255,145 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
     log.mockRestore();
     await dropConstraint(sql, "residents", "reject_test_name");
     //cleaup!
+  });
+
+  it("searches households by apartment number, code, resident name (accent-insensitive), and phone", async () => {
+    const byNumber = await getHouseholdsForRequest(sql, buildRequest(), "101");
+    expect(byNumber.ok && byNumber.data.some((h) => h.id === existingHouseholdId)).toBe(true);
+
+    const byCode = await getHouseholdsForRequest(sql, buildRequest(), "h101");
+    expect(byCode.ok && byCode.data.some((h) => h.id === existingHouseholdId)).toBe(true);
+
+    const byName = await getHouseholdsForRequest(sql, buildRequest(), "nguyen van an");
+    expect(byName.ok && byName.data.some((h) => h.id === existingHouseholdId)).toBe(true);
+
+    const byPhone = await getHouseholdsForRequest(sql, buildRequest(), "091234");
+    expect(byPhone.ok && byPhone.data.some((h) => h.id === existingHouseholdId)).toBe(true);
+
+    const noMatch = await getHouseholdsForRequest(sql, buildRequest(), "khong-ton-tai-9999");
+    expect(noMatch).toEqual({ ok: true, data: [] });
+  });
+
+  it("updates an existing household and its head resident information", async () => {
+    const created = await createHouseholdForRequest(
+      sql,
+      buildRequest(),
+      input({ number: "601", headName: "Phạm Văn Cũ", headPhone: "0911111111", headBirthDate: "1985-05-05" }),
+    );
+    expect(created).toEqual({ ok: true, data: undefined });
+
+    const before = (await listHouseholds()).find((h) => h.number === "601");
+    expect(before).toBeDefined();
+
+    const updateInput: UpdateHousehold = {
+      id: before!.id,
+      number: "602",
+      status: HouseholdStatus.VACANT,
+      headName: "  Phạm Văn Mới  ",
+      headPhone: "0922222222",
+      headBirthDate: "1986-06-06",
+    };
+
+    const updated = await updateHouseholdForRequest(sql, buildRequest(), updateInput);
+    expect(updated).toEqual({ ok: true, data: undefined });
+
+    const after = (await listHouseholds()).find((h) => h.id === before!.id);
+    expect(after).toMatchObject({
+      id: before!.id,
+      number: "602",
+      status: HouseholdStatus.VACANT,
+      head: {
+        id: before!.head!.id,
+        name: "Phạm Văn Mới",
+        phoneNumber: "0922222222",
+        birthDate: "1986-06-06",
+      },
+    });
+  });
+
+  it("updates a vacant household without a head and allows assigning a head later", async () => {
+    const vacantId = generateUUID();
+    await seedHouseholds(sql, [
+      { id: vacantId, headId: null, number: 701, status: HouseholdStatus.VACANT },
+    ]);
+
+    // Update apartment number while keeping it vacant with no head
+    const res1 = await updateHouseholdForRequest(sql, buildRequest(), {
+      id: vacantId,
+      number: "702",
+      status: HouseholdStatus.VACANT,
+      headName: "",
+      headPhone: "",
+      headBirthDate: "",
+    });
+    expect(res1).toEqual({ ok: true, data: undefined });
+    const after1 = (await listHouseholds()).find((h) => h.id === vacantId);
+    expect(after1).toMatchObject({ number: "702", status: HouseholdStatus.VACANT, head: null });
+
+    // Assign a new head resident and mark active
+    const res2 = await updateHouseholdForRequest(sql, buildRequest(), {
+      id: vacantId,
+      number: "702",
+      status: HouseholdStatus.ACTIVE,
+      headName: "Trần Thị Chủ Mới",
+      headPhone: "0933333333",
+      headBirthDate: "1990-03-10",
+    });
+    expect(res2).toEqual({ ok: true, data: undefined });
+    const after2 = (await listHouseholds()).find((h) => h.id === vacantId);
+    expect(after2).toMatchObject({
+      number: "702",
+      status: HouseholdStatus.ACTIVE,
+      head: {
+        name: "Trần Thị Chủ Mới",
+        phoneNumber: "0933333333",
+        birthDate: "1990-03-10",
+        relationship: "Chủ hộ",
+      },
+    });
+  });
+
+  it("rejects invalid, unauthorized, duplicate-number, or non-existent household updates", async () => {
+    const baseUpdate: UpdateHousehold = {
+      id: existingHouseholdId,
+      number: "101",
+      status: HouseholdStatus.ACTIVE,
+      headName: "Nguyễn Văn An",
+      headPhone: "0912345678",
+      headBirthDate: "1980-01-15",
+    };
+
+    const forbidden = await updateHouseholdForRequest(
+      sql,
+      buildRequest({ token: outsiderToken }),
+      baseUpdate,
+    );
+    expect(forbidden).toEqual({ ok: false, error: "Bạn không có quyền cập nhật hộ gia đình." });
+
+    const crossOrigin = await updateHouseholdForRequest(
+      sql,
+      buildRequest({ origin: "https://evil.example.com" }),
+      baseUpdate,
+    );
+    expect(crossOrigin).toEqual({ ok: false, error: "Yêu cầu không hợp lệ." });
+
+    const notFound = await updateHouseholdForRequest(sql, buildRequest(), {
+      ...baseUpdate,
+      id: generateUUID(),
+    });
+    expect(notFound).toEqual({ ok: false, error: "Hộ gia đình không tồn tại." });
+
+    const badStatus = await updateHouseholdForRequest(sql, buildRequest(), {
+      ...baseUpdate,
+      status: "INVALID" as HouseholdStatus,
+    });
+    expect(badStatus).toEqual({ ok: false, error: "Trạng thái hộ gia đình không hợp lệ." });
+
+    // Try changing existingHouseholdId (101) to number 702 which belongs to another household
+    const duplicate = await updateHouseholdForRequest(sql, buildRequest(), {
+      ...baseUpdate,
+      number: "702",
+    });
+    expect(duplicate).toEqual({ ok: false, error: "Số căn hộ này đã tồn tại." });
   });
 });

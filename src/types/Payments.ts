@@ -1,5 +1,6 @@
-import { DonationID, DonationRecordID, FeeID, HouseHoldID, PaymentID } from "./Ids";
-
+import { Household } from "./Household";
+import { HouseHoldID, FeeID, DonationID, DonationRecordID, PaymentID } from "./Ids";
+import { UserID } from "./Ids";
 export enum FeeStatus {
   PAID = "Đã đóng",
   PARTIAL = "Đóng một phần",
@@ -27,7 +28,7 @@ export interface FeePayment {
   feeId: FeeID;
   amount: number;
   paymentDate: string;
-  recordedBy: string;
+  recordedBy: UserID;    
 }
 
 export interface DonationRecord {
@@ -36,5 +37,5 @@ export interface DonationRecord {
   householdId: HouseHoldID;
   amount: number;
   contributionDate: string;
-  recordedBy: number;
+  recordedBy: UserID;     
 }

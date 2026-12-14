@@ -46,6 +46,9 @@ export default function Nav() {
               <li class={`border-b-2 ${active("/dashboard/donations")} mx-1.5 sm:mx-6`}>
                 <A href="/dashboard/donations">Đợt đóng góp</A>
               </li>
+              <li class={`border-b-2 ${active("/dashboard/contributions")} mx-1.5 sm:mx-6`}>
+                <A href="/dashboard/contributions">Đóng góp</A>
+              </li>
             </Show>
           </Suspense>
         </ul>

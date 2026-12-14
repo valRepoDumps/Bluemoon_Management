@@ -33,7 +33,7 @@ export interface FeePayment {
 
 export interface DonationRecord {
   id: DonationRecordID;
-  DonationId: DonationID;
+ donationId: DonationID;
   householdId: HouseHoldID;
   amount: number;
   contributionDate: string;

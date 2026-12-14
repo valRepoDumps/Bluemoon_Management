@@ -1,7 +1,7 @@
 // Generic code. Never needs editing when the schema changes.
-import postgres from 'postgres';
-import type { UUID } from '../../../types/UUID';
-import { Schema, snake, type Col, type Row, type TableName } from './Schema';
+import postgres from "postgres";
+import type { UUID } from "../../../types/UUID";
+import { Schema, snake, type Col, type Row, type TableName } from "./Schema";
 let sqlInstance: postgres.Sql | null = null;
 
 // Use a plain postgres(url) connection (no `transform` option).
@@ -38,24 +38,24 @@ export function getDb(): postgres.Sql {
  * Filtering happens in PostgreSQL.
  */
 export async function getMany<K extends TableName>(
-    sql: Tx,
-    name: K,
-    where: FetchFilter<K> = {},
+  sql: Tx,
+  name: K,
+  where: FetchFilter<K> = {},
 ): Promise<Row<K>[]> {
-    const { clause } = whereClause(sql, name, where);
-    const rows = await sql`SELECT * FROM ${sql(snake(name))} ${clause}`;
-    return rows.map((raw) => toObject(name, raw));
+  const { clause } = whereClause(sql, name, where);
+  const rows = await sql`SELECT * FROM ${sql(snake(name))} ${clause}`;
+  return rows.map((raw) => toObject(name, raw));
 }
 
 /** The first object matching `where`, or null. */
 export async function getOne<K extends TableName>(
-    sql: Tx,
-    name: K,
-    where: FetchFilter<K>,
+  sql: Tx,
+  name: K,
+  where: FetchFilter<K>,
 ): Promise<Row<K> | null> {
-    const { clause } = whereClause(sql, name, where);
-    const rows = await sql`SELECT * FROM ${sql(snake(name))} ${clause} LIMIT 1`;
-    return rows[0] ? toObject(name, rows[0]) : null;
+  const { clause } = whereClause(sql, name, where);
+  const rows = await sql`SELECT * FROM ${sql(snake(name))} ${clause} LIMIT 1`;
+  return rows[0] ? toObject(name, rows[0]) : null;
 }
 
 /** Shared by insertMany and upsertMany. `conflict` builds the ON CONFLICT part from the column list. */
@@ -70,7 +70,9 @@ async function insertRows<K extends TableName>(
   const fields = Object.keys(Schema[name]);
   const columns = fields.map(snake);
   const rows = objects.map((obj) =>
-    Object.fromEntries(fields.map((field) => [snake(field), (obj as Record<string, unknown>)[field]])),
+    Object.fromEntries(
+      fields.map((field) => [snake(field), (obj as Record<string, unknown>)[field]]),
+    ),
   ) as postgres.Row[];
 
   const onConflict = conflict(columns);
@@ -83,7 +85,6 @@ async function insertRows<K extends TableName>(
   }
 }
 
-
 /* ---------------- Inserting ---------------- */
 export interface InsertOptions {
   /** Skip objects whose id already exists instead of failing (used for seeding). */
@@ -91,7 +92,6 @@ export interface InsertOptions {
 }
 
 export async function insertMany<K extends TableName>(
-
   sql: Tx,
   name: K,
   objects: Row<K>[],
@@ -102,7 +102,9 @@ export async function insertMany<K extends TableName>(
   const fields = Object.keys(Schema[name]);
   const columns = fields.map(snake);
   const rows = objects.map((obj) =>
-    Object.fromEntries(fields.map((field) => [snake(field), (obj as Record<string, unknown>)[field]])),
+    Object.fromEntries(
+      fields.map((field) => [snake(field), (obj as Record<string, unknown>)[field]]),
+    ),
   ) as postgres.Row[];
 
   const chunkSize = Math.max(1, Math.floor(MAX_PARAMS / columns.length));
@@ -115,8 +117,12 @@ export async function insertMany<K extends TableName>(
   }
 }
 
-export const insertOne = <K extends TableName>(sql: Tx, name: K, object: Row<K>, options?: InsertOptions) =>
-  insertMany(sql, name, [object], options);
+export const insertOne = <K extends TableName>(
+  sql: Tx,
+  name: K,
+  object: Row<K>,
+  options?: InsertOptions,
+) => insertMany(sql, name, [object], options);
 
 /* ---------------- Updating ---------------- */
 
@@ -130,7 +136,9 @@ export async function updateMany<K extends TableName>(
   where: FetchFilter<K>,
   patch: Patch<K>,
 ): Promise<number> {
-  const fields = Object.keys(patch).filter((f) => (patch as Record<string, unknown>)[f] !== undefined);
+  const fields = Object.keys(patch).filter(
+    (f) => (patch as Record<string, unknown>)[f] !== undefined,
+  );
   if (fields.length === 0) return 0;
   for (const f of fields) {
     assertField(name, f);
@@ -156,8 +164,12 @@ export async function updateMany<K extends TableName>(
 export const updateOne = updateMany;
 
 /** Update a single row by primary key. Returns true if a row was changed. */
-export const updateById = async <K extends TableName>(sql: Tx, name: K, id: UUID, patch: Patch<K>) =>
-  (await updateMany(sql, name, { id } as FetchFilter<K>, patch)) > 0;
+export const updateById = async <K extends TableName>(
+  sql: Tx,
+  name: K,
+  id: UUID,
+  patch: Patch<K>,
+) => (await updateMany(sql, name, { id } as FetchFilter<K>, patch)) > 0;
 
 /* ---------------- Deleting ---------------- */
 
@@ -193,7 +205,9 @@ export async function upsertMany<K extends TableName>(
   const fields = Object.keys(Schema[name]);
   const columns = fields.map(snake);
   const rows = objects.map((obj) =>
-    Object.fromEntries(fields.map((field) => [snake(field), (obj as Record<string, unknown>)[field]])),
+    Object.fromEntries(
+      fields.map((field) => [snake(field), (obj as Record<string, unknown>)[field]]),
+    ),
   ) as postgres.Row[];
 
   // "name" = EXCLUDED."name", "email" = EXCLUDED."email", ... (every column except id)
@@ -271,7 +285,7 @@ export async function dropConstraint(sql: Tx, name: TableName, constraint: strin
 /**
  * Runs `fn` in a transaction. If `sql` is already a transaction handle,
  * `fn` simply joins it (no nested BEGIN), so helpers can be composed freely.
- * Basically, making all the input 'transactions' atomic. 
+ * Basically, making all the input 'transactions' atomic.
  */
 export async function withTransaction<T>(sql: Tx, fn: (tx: Tx) => Promise<T>): Promise<T> {
   if ("begin" in sql) {
@@ -313,19 +327,19 @@ function toObject<K extends TableName>(name: K, raw: postgres.Row): Row<K> {
 
 /** CREATE TABLE IF NOT EXISTS for one table in Schema. Works on a connection or a transaction. */
 export async function createTable(sql: Tx, name: TableName): Promise<void> {
-    const columns = Object.entries(Schema[name] as Record<string, Col<unknown>>)
-        .map(([field, c]) => `"${snake(field)}" ${c.sql}`)
-        .join(', ');
-    await sql.unsafe(`CREATE TABLE IF NOT EXISTS "${snake(name)}" (${columns})`);
+  const columns = Object.entries(Schema[name] as Record<string, Col<unknown>>)
+    .map(([field, c]) => `"${snake(field)}" ${c.sql}`)
+    .join(", ");
+  await sql.unsafe(`CREATE TABLE IF NOT EXISTS "${snake(name)}" (${columns})`);
 }
 
 /** CREATE TABLE IF NOT EXISTS for every table in Schema. */
 export async function createTables() {
-    let sql = getDb();
-    for (const name of Object.keys(Schema) as TableName[]) {
-        const columns = Object.entries(Schema[name] as Record<string, Col<unknown>>)
-        .map(([field, c]) => `"${snake(field)}" ${c.sql}`)
-        .join(', ');
-        await sql.unsafe(`CREATE TABLE IF NOT EXISTS "${snake(name)}" (${columns})`);
-    }
+  let sql = getDb();
+  for (const name of Object.keys(Schema) as TableName[]) {
+    const columns = Object.entries(Schema[name] as Record<string, Col<unknown>>)
+      .map(([field, c]) => `"${snake(field)}" ${c.sql}`)
+      .join(", ");
+    await sql.unsafe(`CREATE TABLE IF NOT EXISTS "${snake(name)}" (${columns})`);
+  }
 }

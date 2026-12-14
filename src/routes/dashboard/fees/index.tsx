@@ -3,10 +3,10 @@ import { createEffect, createMemo, createSignal, For, type JSX, Show, splitProps
 import { createStore, unwrap } from "solid-js/store";
 import { requireUserQuery } from "~/lib/auth";
 import {
-  Quarter,
   filterFees,
   getAvailableYears,
   getRemainingAmount,
+  Quarter,
   type QuarterFilter,
   type StatusFilter,
 } from "~/lib/fee-filters";
@@ -25,8 +25,7 @@ const primaryBtn =
 const errorMessage = (err: unknown, fallback: string) =>
   err instanceof Error ? err.message : fallback;
 
-const formatCurrency = (amount: number) =>
-  `${amount.toLocaleString("vi-VN")} đ`;
+const formatCurrency = (amount: number) => `${amount.toLocaleString("vi-VN")} đ`;
 
 const formatDate = (value: string) => {
   if (!value) return "Chưa cập nhật";
@@ -47,9 +46,7 @@ const statusBadgeClass = (status: FeeStatus) => {
   }
 };
 
-function Field(
-  props: { label: string } & JSX.InputHTMLAttributes<HTMLInputElement>,
-) {
+function Field(props: { label: string } & JSX.InputHTMLAttributes<HTMLInputElement>) {
   const [local, input] = splitProps(props, ["label"]);
   return (
     <label class="text-sm font-medium text-slate-700">
@@ -164,18 +161,13 @@ export default function FeeManagementPage() {
                 <A href="/dashboard" class="text-sm text-indigo-600 hover:underline">
                   ← Quay lại Dashboard
                 </A>
-                <h1 class="mt-2 text-2xl font-bold text-slate-900">
-                  Quản lý khoản phí
-                </h1>
+                <h1 class="mt-2 text-2xl font-bold text-slate-900">Quản lý khoản phí</h1>
                 <p class="mt-1 text-sm text-slate-500">
-                  Xin chào {currentUser().name}. Tại đây bạn có thể ghi nhận khoản phí mới và theo dõi tình trạng thu phí.
+                  Xin chào {currentUser().name}. Tại đây bạn có thể ghi nhận khoản phí mới và theo
+                  dõi tình trạng thu phí.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowForm(!showForm())}
-                class={primaryBtn}
-              >
+              <button type="button" onClick={() => setShowForm(!showForm())} class={primaryBtn}>
                 {showForm() ? "Đóng biểu mẫu" : "+ Thêm khoản phí"}
               </button>
             </div>
@@ -199,16 +191,11 @@ export default function FeeManagementPage() {
 
             <Show when={showForm()}>
               <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h2 class="text-lg font-semibold text-slate-900">
-                  Ghi nhận khoản phí mới
-                </h2>
+                <h2 class="text-lg font-semibold text-slate-900">Ghi nhận khoản phí mới</h2>
                 <p class="mt-1 text-sm text-slate-500">
                   Chọn hộ gia đình và nhập thông tin khoản phí cần thu.
                 </p>
-                <form
-                  onSubmit={createFee}
-                  class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2"
-                >
+                <form onSubmit={createFee} class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <label class="text-sm font-medium text-slate-700">
                     Hộ gia đình <span class="text-red-600">*</span>
                     <select
@@ -246,12 +233,7 @@ export default function FeeManagementPage() {
                     {...bind("amountDue")}
                   />
 
-                  <Field
-                    label="Hạn đóng"
-                    type="date"
-                    required
-                    {...bind("dueDate")}
-                  />
+                  <Field label="Hạn đóng" type="date" required {...bind("dueDate")} />
 
                   <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
                     <button
@@ -278,7 +260,8 @@ export default function FeeManagementPage() {
                 <div>
                   <h2 class="font-semibold text-slate-900">Danh sách khoản phí</h2>
                   <p class="mt-1 text-xs text-slate-500">
-                    Hiển thị {filteredFees().length} / {feeList()?.length ?? 0} khoản phí (phân loại quý theo hạn đóng)
+                    Hiển thị {filteredFees().length} / {feeList()?.length ?? 0} khoản phí (phân loại
+                    quý theo hạn đóng)
                   </p>
                 </div>
                 <div class="flex items-center gap-3">
@@ -311,10 +294,10 @@ export default function FeeManagementPage() {
                     class={inputClass}
                   >
                     <option value="ALL">Tất cả các quý</option>
-                  <option value={Quarter.Q1}>Quý 1 (Tháng 1 - 3)</option>
-<option value={Quarter.Q2}>Quý 2 (Tháng 4 - 6)</option>
-<option value={Quarter.Q3}>Quý 3 (Tháng 7 - 9)</option>
-<option value={Quarter.Q4}>Quý 4 (Tháng 10 - 12)</option>
+                    <option value={Quarter.Q1}>Quý 1 (Tháng 1 - 3)</option>
+                    <option value={Quarter.Q2}>Quý 2 (Tháng 4 - 6)</option>
+                    <option value={Quarter.Q3}>Quý 3 (Tháng 7 - 9)</option>
+                    <option value={Quarter.Q4}>Quý 4 (Tháng 10 - 12)</option>
                   </select>
                 </label>
 
@@ -343,7 +326,9 @@ export default function FeeManagementPage() {
                   >
                     <option value="ALL">Tất cả trạng thái</option>
                     <option value="PAID">Đã đóng</option>
-                    <option value="UNPAID_GROUP">Chưa đóng đủ (Chưa đóng / Một phần / Quá hạn)</option>
+                    <option value="UNPAID_GROUP">
+                      Chưa đóng đủ (Chưa đóng / Một phần / Quá hạn)
+                    </option>
                   </select>
                 </label>
               </div>
@@ -364,7 +349,8 @@ export default function FeeManagementPage() {
                     when={items().length > 0}
                     fallback={
                       <p class="px-5 py-10 text-center text-sm text-slate-500">
-                        Chưa có khoản phí nào. Hãy chọn “Thêm khoản phí” để ghi nhận khoản phí đầu tiên.
+                        Chưa có khoản phí nào. Hãy chọn “Thêm khoản phí” để ghi nhận khoản phí đầu
+                        tiên.
                       </p>
                     }
                   >
@@ -394,6 +380,7 @@ export default function FeeManagementPage() {
                               <th class="px-4 py-3 text-right">Còn thiếu</th>
                               <th class="px-4 py-3">Hạn đóng</th>
                               <th class="px-4 py-3 text-center">Trạng thái</th>
+                              <th class="px-4 py-3 text-center">Hành Động</th>
                             </tr>
                           </thead>
                           <tbody class="divide-y divide-slate-100">
@@ -430,6 +417,28 @@ export default function FeeManagementPage() {
                                       >
                                         {fee.status}
                                       </span>
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-center">
+                                      <a
+                                        type="button"
+                                        href={"/dashboard/fees/" + fee.id}
+                                        title="Mở"
+                                        aria-label="Mở"
+                                        class="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-indigo-50 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                      >
+                                        <svg
+                                          xmlns="http://www.w3.org/2000/svg"
+                                          viewBox="0 0 16 16"
+                                          fill="currentColor"
+                                          class="size-4"
+                                        >
+                                          <path
+                                            fill-rule="evenodd"
+                                            d="M2 8a.75.75 0 0 1 .75-.75h8.69L8.22 4.03a.75.75 0 0 1 1.06-1.06l4.5 4.5a.75.75 0 0 1 0 1.06l-4.5 4.5a.75.75 0 0 1-1.06-1.06l3.22-3.22H2.75A.75.75 0 0 1 2 8Z"
+                                            clip-rule="evenodd"
+                                          />
+                                        </svg>
+                                      </a>
                                     </td>
                                   </tr>
                                 );

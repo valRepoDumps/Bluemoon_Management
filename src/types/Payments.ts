@@ -9,19 +9,19 @@ export enum FeeStatus {
 }
 
 export interface Donation {
-    donation_id: DonationID;
-    name: string;
-    start_date: string;
-    end_date?: string;
+  donation_id: DonationID;
+  name: string;
+  start_date: string;
+  end_date?: string;
 }
 
 export interface Fee {
-    fee_id: FeeID;
-    household_id: HouseHoldID;
-    fee_name: string;
-    amount_due: number;
-    due_date: string;
-}   
+  fee_id: FeeID;
+  household_id: HouseHoldID;
+  fee_name: string;
+  amount_due: number;
+  due_date: string;
+}
 
 export interface FeePayment {
   id: PaymentID;

@@ -5,7 +5,8 @@ import { requireUserQuery } from "~/lib/auth";
 import { createFeeAction, getFeesQuery } from "~/lib/fees";
 import { getHouseholdsQuery } from "~/lib/households";
 import { FeeStatus } from "~/types/Payments";
-
+import { getFormattedDate } from "~/utils/time";
+import { getFormattedCurrency } from "~/utils/currency";
 const emptyForm = { householdId: "", feeName: "", amountDue: "", dueDate: "" };
 type FormKey = keyof typeof emptyForm;
 
@@ -16,15 +17,6 @@ const primaryBtn =
 
 const errorMessage = (err: unknown, fallback: string) =>
   err instanceof Error ? err.message : fallback;
-
-const formatCurrency = (amount: number) =>
-  `${amount.toLocaleString("vi-VN")} đ`;
-
-const formatDate = (value: string) => {
-  if (!value) return "Chưa cập nhật";
-  const [y, m, d] = value.split("-");
-  return d ? `${d}/${m}/${y}` : value;
-};
 
 const statusBadgeClass = (status: FeeStatus) => {
   switch (status) {
@@ -301,13 +293,13 @@ export default function FeeManagementPage() {
                                   {fee.feeName}
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3 text-right font-medium text-slate-900">
-                                  {formatCurrency(fee.amountDue)}
+                                  {getFormattedCurrency(fee.amountDue)}
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3 text-right text-slate-600">
-                                  {formatCurrency(fee.paidAmount)}
+                                  {getFormattedCurrency(fee.paidAmount)}
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3 text-slate-600">
-                                  {formatDate(fee.dueDate)}
+                                  {getFormattedDate(fee.dueDate)}
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3 text-center">
                                   <span

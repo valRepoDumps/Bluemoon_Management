@@ -3,6 +3,7 @@ import { createSignal, For, type JSX, Show, splitProps } from "solid-js";
 import { requireUserQuery } from "~/lib/auth";
 import { createHouseholdAction, getHouseholdsQuery } from "~/lib/households";
 import { createStore, unwrap } from "solid-js/store";
+import { getFormattedDate, getToday } from "~/utils/time";
 
 const emptyForm = { number: "", headName: "", headPhone: "", headBirthDate: "" };
 type FormKey = keyof typeof emptyForm;
@@ -13,12 +14,6 @@ const inputClass =
 const primaryBtn = "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700";
 
 const errorMessage = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
-
-const formatDate = (value: string) => {
-  if (!value) return "Chưa cập nhật";
-  const [y, m, d] = value.split("-");
-  return d ? `${d}/${m}/${y}` : value;
-};
 
 function Field(props: { label: string } & JSX.InputHTMLAttributes<HTMLInputElement>) {
   const [local, input] = splitProps(props, ["label"]);
@@ -132,7 +127,7 @@ export default function HouseholdManagementPage() {
                     label="Ngày sinh chủ hộ"
                     type="date"
                     required
-                    max={new Date().toISOString().slice(0, 10)}
+                    max={getToday()}
                     {...bind("headBirthDate")}
                   />
                   <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
@@ -234,7 +229,7 @@ export default function HouseholdManagementPage() {
                                                   <span class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{resident.relationship}</span>
                                                 </div>
                                                 <p class="mt-2 text-xs text-slate-500">Điện thoại: {resident.phoneNumber || "Chưa cập nhật"}</p>
-                                                <p class="mt-1 text-xs text-slate-500">Ngày sinh: {formatDate(resident.birthDate)}</p>
+                                                <p class="mt-1 text-xs text-slate-500">Ngày sinh: {!resident.birthDate ? "Chưa cập nhật" : getFormattedDate(resident.birthDate)}</p>
                                               </div>
                                             )}
                                           </For>

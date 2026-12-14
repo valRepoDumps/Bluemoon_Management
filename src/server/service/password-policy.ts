@@ -1,3 +1,5 @@
+import { containsLetter, isEmpty } from "~/utils/stringValidation";
+
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_BYTES = 72; // bcrypt truncates passwords beyond 72 UTF-8 bytes
 
@@ -11,7 +13,7 @@ export interface PasswordValidationResult {
  * Safe for both client and server execution.
  */
 export function validatePasswordPolicy(password: string): PasswordValidationResult {
-  if (!password || password.trim().length === 0) {
+  if (isEmpty(password)) {
     return { valid: false, error: "Mật khẩu mới không được để trống." };
   }
 
@@ -30,7 +32,7 @@ export function validatePasswordPolicy(password: string): PasswordValidationResu
     };
   }
 
-  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+  if (!containsLetter(password) || !containsLetter(password)) {
     return {
       valid: false,
       error: "Mật khẩu mới phải bao gồm cả chữ cái và chữ số.",

@@ -6,6 +6,7 @@ import {
   invalidateAuthQueries,
   loginRequest,
 } from "~/lib/auth";
+import { isValidEmail } from "~/utils/stringValidation";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -34,7 +35,7 @@ export default function LoginPage() {
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+    if (!isValidEmail(trimmedEmail)) {
       setErrorMessage("Định dạng email không hợp lệ.");
       return;
     }

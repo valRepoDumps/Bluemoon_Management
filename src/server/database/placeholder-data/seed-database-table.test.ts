@@ -23,7 +23,7 @@ import { HouseholdStatus } from "~/types/Household";
 import { UserRole } from "~/types/User";
 import { generateUUID } from "~/types/UUID";
 import { addRejectValueConstraint, dropConstraint } from "../common/DatabaseFetch";
-import { getTodayISOString } from "~/utils/time";
+import { getISOStringFromNow, getTodayISOString } from "~/utils/time";
 const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
 
 describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
@@ -85,7 +85,7 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
     sql = postgres(url!, { max: 1, connection: { search_path: schema } });
 
     const now = getTodayISOString();
-    const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const expiresAt = getISOStringFromNow(60*60);
 
     const user = (id: UserDB["id"], email: string, role: UserRole): UserDB => ({
       id,

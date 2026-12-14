@@ -1,3 +1,4 @@
+import { ISODate, ISODateTime } from "~/utils/time";
 import { Household } from "./Household";
 import { HouseHoldID, FeeID, DonationID, DonationRecordID, PaymentID } from "./Ids";
 
@@ -11,8 +12,8 @@ export enum FeeStatus {
 export interface Donation {
     donation_id: DonationID;
     name: string;
-    start_date: string;
-    end_date?: string;
+    start_date: ISODate;
+    end_date?: ISODate;
 }
 
 export interface Fee {
@@ -20,14 +21,14 @@ export interface Fee {
     household_id: HouseHoldID;
     fee_name: string;
     amount_due: number;
-    due_date: string;
+    due_date: ISODate;
 }   
 
 export interface FeePayment {
   id: PaymentID;
   feeId: FeeID;
   amount: number;
-  paymentDate: string;
+  paymentDate: ISODateTime;
   recordedBy: number;    
 }
 
@@ -36,6 +37,6 @@ export interface DonationRecord {
   DonationId: DonationID;
   householdId: HouseHoldID;
   amount: number;
-  contributionDate: string;
+  contributionDate: ISODateTime;
   recordedBy: number;     
 }

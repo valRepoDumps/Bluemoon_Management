@@ -9,7 +9,7 @@ import type { UserRole } from "~/types/User";
 import { getOne, insertOne , updateMany, deleteMany, withTransaction} from "../database/common/DatabaseFetch";
 import { Tables } from "../database/common/Schema";
 import { isValidEmail } from "~/utils/stringValidation";
-import { getISOStringFromNow, getTodayISOString } from "~/utils/time";
+import { getISOStringFromNow, getTodayISOString, isFutureDate } from "~/utils/time";
 
 
 export const SESSION_COOKIE_NAME = "bluemoon_session";
@@ -219,7 +219,7 @@ export async function getSessionUser(
   const session = await getOne(sql, Tables.sessions, {
     token: hashSessionToken(rawToken),
   });
-  if (!session || new Date(session.expiresAt).getTime() <= Date.now()) return null;
+  if (!session || !isFutureDate(session.expiresAt)) return null;
 
   const user = await getOne(sql, Tables.users, { id: session.userId, deletedAt: null });
   if (!user) return null;

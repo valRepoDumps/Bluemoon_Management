@@ -3,6 +3,7 @@ import type { UUID } from '../../../types/UUID';
 import type { UserRole } from '~/types/User';
 import type { HouseholdStatus } from '~/types/Household';
 import type { HouseHoldID, FeeID, DonationID, DonationRecordID, PaymentID } from '~/types/Ids';
+import { ISODate, ISODateTime } from '~/utils/time';
 
 /** One column. T = its TypeScript type, `sql` = its Postgres definition. */
 export interface Col<T> {
@@ -23,16 +24,16 @@ export const Schema = {
     passwordHash: col<string>('VARCHAR(255) NOT NULL'),
     name: col<string>('VARCHAR(255) NOT NULL'),
     role: col<UserRole>('VARCHAR(50) NOT NULL'),
-    createdAt: col<string>('TIMESTAMPTZ NOT NULL'),
-    updatedAt: col<string>('TIMESTAMPTZ NOT NULL'),
-    deletedAt: col<string | null>('TIMESTAMPTZ'),
+    createdAt: col<ISODateTime>('TIMESTAMPTZ NOT NULL'),
+    updatedAt: col<ISODateTime>('TIMESTAMPTZ NOT NULL'),
+    deletedAt: col<ISODateTime | null>('TIMESTAMPTZ'),
   },
   sessions: {
     id: col<UUID>('UUID PRIMARY KEY'),
     userId: col<UUID>(`UUID NOT NULL ${fk('users')}`),
     token: col<string>('VARCHAR(255) NOT NULL'),
-    createdAt: col<string>('TIMESTAMPTZ NOT NULL'),
-    expiresAt: col<string>('TIMESTAMPTZ NOT NULL'),
+    createdAt: col<ISODateTime>('TIMESTAMPTZ NOT NULL'),
+    expiresAt: col<ISODateTime>('TIMESTAMPTZ NOT NULL'),
   },
   households: {
     id: col<UUID>('UUID PRIMARY KEY'),
@@ -45,7 +46,7 @@ export const Schema = {
     householdId: col<HouseHoldID>(`UUID NOT NULL ${fk('households')}`),
     name: col<string>('VARCHAR(255) NOT NULL'),
     phoneNumber: col<string | null>('VARCHAR(20)'),
-    birthDate: col<string>('DATE NOT NULL'),
+    birthDate: col<ISODate>('DATE NOT NULL'),
     relationship: col<string>('VARCHAR(50) NOT NULL'),
   },
   fees: {
@@ -53,27 +54,27 @@ export const Schema = {
     householdId: col<HouseHoldID>(`UUID NOT NULL ${fk('households')}`),
     feeName: col<string>('VARCHAR(255) NOT NULL'),
     amountDue: col<number>('INTEGER NOT NULL CHECK (amount_due >= 0)'),
-    dueDate: col<string>('DATE NOT NULL'),
+    dueDate: col<ISODate>('DATE NOT NULL'),
   },
   payments: {
     id: col<PaymentID>('UUID PRIMARY KEY'),
     feeId: col<FeeID>(`UUID NOT NULL ${fk('fees')}`),
     amount: col<number>('INTEGER NOT NULL CHECK (amount > 0)'),
-    paymentDate: col<string>('TIMESTAMPTZ NOT NULL'),
+    paymentDate: col<ISODateTime>('TIMESTAMPTZ NOT NULL'),
     recordedBy: col<UUID>(`UUID NOT NULL ${fk('users')}`),
   },
   donations: {
     id: col<DonationID>('UUID PRIMARY KEY'),
     name: col<string>('VARCHAR(255) NOT NULL'),
-    startDate: col<string>('DATE NOT NULL'),
-    endDate: col<string | null>('DATE'),
+    startDate: col<ISODate>('DATE NOT NULL'),
+    endDate: col<ISODate | null>('DATE'),
   },
   contributions: {
     id: col<DonationRecordID>('UUID PRIMARY KEY'),
     donationId: col<DonationID>(`UUID NOT NULL ${fk('donations')}`),
     householdId: col<HouseHoldID>(`UUID NOT NULL ${fk('households')}`),
     amount: col<number>('INTEGER NOT NULL CHECK (amount > 0)'),
-    contributionDate: col<string>('TIMESTAMPTZ NOT NULL'),
+    contributionDate: col<ISODateTime>('TIMESTAMPTZ NOT NULL'),
     recordedBy: col<UUID>(`UUID NOT NULL ${fk('users')}`),
   },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

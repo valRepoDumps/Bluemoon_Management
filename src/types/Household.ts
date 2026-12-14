@@ -4,6 +4,7 @@ export enum HouseholdStatus {
   VACANT = "VACANT"
 };
 
+import { ISODate } from "~/utils/time";
 import { HouseHoldID, ResidentID } from "./Ids";
 
 export interface Household {
@@ -17,6 +18,6 @@ export interface Resident {
   resident_id: ResidentID; // Primary key & Foreign key linking to User.id per schema
   householdId: HouseHoldID; // Foreign key linking to Household.id
   phoneNumber: string | null;
-  birthDate: string; // YYYY-MM-DD
+  birthDate: ISODate; // YYYY-MM-DD
   relationship: string; // e.g., "Chủ hộ", "Vợ", "Con"
 }

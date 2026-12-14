@@ -1,6 +1,6 @@
 import { ISODate, ISODateTime } from "~/utils/time";
 import { Household } from "./Household";
-import { HouseHoldID, FeeID, DonationID, DonationRecordID, PaymentID } from "./Ids";
+import { HouseHoldID, FeeID, DonationID, DonationRecordID, PaymentID, UserID } from "./Ids";
 
 export enum FeeStatus {
   PAID = "Đã đóng",
@@ -29,7 +29,7 @@ export interface FeePayment {
   feeId: FeeID;
   amount: number;
   paymentDate: ISODateTime;
-  recordedBy: number;    
+  recordedBy: UserID;    
 }
 
 export interface DonationRecord {
@@ -38,5 +38,5 @@ export interface DonationRecord {
   householdId: HouseHoldID;
   amount: number;
   contributionDate: ISODateTime;
-  recordedBy: number;     
+  recordedBy: UserID;     
 }

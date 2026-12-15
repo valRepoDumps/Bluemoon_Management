@@ -1,6 +1,7 @@
+import { ISODate, ISODateTime } from "~/utils/time";
 import { Household } from "./Household";
-import { HouseHoldID, FeeID, DonationID, DonationRecordID, PaymentID } from "./Ids";
-import { UserID } from "./Ids";
+import { HouseHoldID, FeeID, DonationID, DonationRecordID, PaymentID, UserID } from "./Ids";
+
 export enum FeeStatus {
   PAID = "Đã đóng",
   PARTIAL = "Đóng một phần",
@@ -9,25 +10,27 @@ export enum FeeStatus {
 }
 
 export interface Donation {
-  donation_id: DonationID;
-  name: string;
-  start_date: string;
-  end_date?: string;
+    donation_id: DonationID;
+    name: string;
+    start_date: ISODate;
+    end_date?: ISODate;
 }
 
 export interface Fee {
-  fee_id: FeeID;
-  household_id: HouseHoldID;
-  fee_name: string;
-  amount_due: number;
-  due_date: string;
-}
+    fee_id: FeeID;
+    household_id: HouseHoldID;
+    fee_name: string;
+    amount_due: number;
+    due_date: ISODate;
+}   
+
 
 export interface FeePayment {
   id: PaymentID;
   feeId: FeeID;
   amount: number;
-  paymentDate: string;
+  paymentDate: ISODateTime;
+
   recordedBy: UserID;    
 }
 
@@ -36,6 +39,6 @@ export interface DonationRecord {
   DonationId: DonationID;
   householdId: HouseHoldID;
   amount: number;
-  contributionDate: string;
+  contributionDate: ISODateTime;
   recordedBy: UserID;     
 }

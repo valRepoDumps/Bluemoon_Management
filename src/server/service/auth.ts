@@ -8,6 +8,8 @@ import { generateUUID, type UUID } from "~/types/UUID";
 import type { UserRole } from "~/types/User";
 import { getOne, insertOne , updateMany, deleteMany, withTransaction} from "../database/common/DatabaseFetch";
 import { Tables } from "../database/common/Schema";
+import { isValidEmail } from "~/utils/stringValidation";
+import { getISOStringFromNow, getTodayISOString, isFutureDate } from "~/utils/time";
 
 
 export const SESSION_COOKIE_NAME = "bluemoon_session";
@@ -160,8 +162,7 @@ export async function loginUser(
     };
   }
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(normalizedEmail)) {
+  if (!isValidEmail(normalizedEmail)) {
     return {
       ok: false,
       code: ErrorCodes.VALIDATION_ERROR,
@@ -189,20 +190,19 @@ export async function loginUser(
   const rawToken = generateSessionToken();
   const tokenHash = hashSessionToken(rawToken);
   const sessionId = generateUUID();
-  const now = new Date();
-  const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000);
+  const expiresAt = getISOStringFromNow(SESSION_TTL_SECONDS)
 
   await insertOne(sql, Tables.sessions, {
     id: sessionId,
     userId: user.id,
     token: tokenHash,
-    createdAt: now.toISOString(),
-    expiresAt: expiresAt.toISOString(),
+    createdAt: getTodayISOString(),
+    expiresAt: expiresAt,
   });
 
   return {
     ok: true,
-    data: { user: toSafeUser(user), rawToken, expiresAt: expiresAt.toISOString() },
+    data: { user: toSafeUser(user), rawToken, expiresAt: expiresAt },
   };
 }
 
@@ -219,7 +219,7 @@ export async function getSessionUser(
   const session = await getOne(sql, Tables.sessions, {
     token: hashSessionToken(rawToken),
   });
-  if (!session || new Date(session.expiresAt).getTime() <= Date.now()) return null;
+  if (!session || !isFutureDate(session.expiresAt)) return null;
 
   const user = await getOne(sql, Tables.users, { id: session.userId, deletedAt: null });
   if (!user) return null;
@@ -313,15 +313,15 @@ export async function changeUserPassword(
   const rawToken = generateSessionToken();
   const tokenHash = hashSessionToken(rawToken);
   const newSessionId = generateUUID();
-  const now = new Date();
-  const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000);
+  const now = getTodayISOString();
+  const expiresAt = getISOStringFromNow(SESSION_TTL_SECONDS);
 
   await withTransaction(sql, async (tx) => {
     await updateMany(
       tx,
       Tables.users,
       { id: userId, deletedAt: null },
-      { passwordHash: newHash, updatedAt: now.toISOString() },
+      { passwordHash: newHash, updatedAt: now},
     );
 
     // Invalidate all existing sessions for this user, then create a fresh rotated session.
@@ -331,8 +331,8 @@ export async function changeUserPassword(
       id: newSessionId,
       userId,
       token: tokenHash,
-      createdAt: now.toISOString(),
-      expiresAt: expiresAt.toISOString(),
+      createdAt: now,
+      expiresAt: expiresAt,
     });
   });
 
@@ -340,7 +340,7 @@ export async function changeUserPassword(
     ok: true,
     data: {
       rawToken,
-      expiresAt: expiresAt.toISOString(),
+      expiresAt: expiresAt,
     },
   };
 }

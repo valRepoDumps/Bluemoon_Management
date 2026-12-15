@@ -74,7 +74,7 @@ export async function createHouseholdForRequest(
       });
     });
 
-    return Ok();
+return Ok();
   } catch (error) {
     console.error("Create household error:", error);
     return Err("Không thể thêm hộ gia đình. Vui lòng thử lại.");
@@ -135,7 +135,7 @@ export async function getHouseholdsForRequest(
     }
   }
 
-  return Ok(Array.from(views.values()));
+return Ok(Array.from(views.values()));
 }
 
 /** Types used by both client and server */

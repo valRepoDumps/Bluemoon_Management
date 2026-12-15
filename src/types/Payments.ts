@@ -24,11 +24,13 @@ export interface Fee {
     due_date: ISODate;
 }   
 
+
 export interface FeePayment {
   id: PaymentID;
   feeId: FeeID;
   amount: number;
   paymentDate: ISODateTime;
+
   recordedBy: UserID;    
 }
 

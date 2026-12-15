@@ -5,6 +5,7 @@ import type { HouseholdStatus } from '~/types/Household';
 import type { HouseHoldID, FeeID, DonationID, DonationRecordID, PaymentID } from '~/types/Ids';
 import { ISODate, ISODateTime } from '~/utils/time';
 
+
 /** One column. T = its TypeScript type, `sql` = its Postgres definition. */
 export interface Col<T> {
   sql: string;
@@ -13,7 +14,7 @@ export interface Col<T> {
 const col = <T>(sql: string) => ({ sql }) as Col<T>;
 
 // DB names are the snake_case of the keys below: users.passwordHash -> users.password_hash
-export const snake = (s: string) => s.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
+export const snake = (s: string) => s.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase());
 const fk = (table: string) => `REFERENCES "${snake(table)}"(id)`;
 
 // Key order = creation order (a table must come after the tables it references).
@@ -36,10 +37,10 @@ export const Schema = {
     expiresAt: col<ISODateTime>('TIMESTAMPTZ NOT NULL'),
   },
   households: {
-    id: col<UUID>('UUID PRIMARY KEY'),
-    headId: col<UUID | null>('UUID'),
-    number: col<number>('INTEGER NOT NULL'),
-    status: col<HouseholdStatus>('VARCHAR(50) NOT NULL'),
+    id: col<UUID>("UUID PRIMARY KEY"),
+    headId: col<UUID | null>("UUID"),
+    number: col<number>("INTEGER NOT NULL"),
+    status: col<HouseholdStatus>("VARCHAR(50) NOT NULL"),
   },
   residents: {
     id: col<UUID>('UUID PRIMARY KEY'),

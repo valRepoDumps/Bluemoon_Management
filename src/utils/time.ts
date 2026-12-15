@@ -33,6 +33,7 @@ function toEpochMs(value: string | Date): number {
   if (isDateOnlyFormat(value)) {
     return isValidDate(value) ? getDateStruct(value).getTime() : NaN;
   }
+  if (!isISOTimestampFormat(value)) return NaN;
   return Date.parse(value);
 }
 
@@ -58,4 +59,8 @@ export function getFormattedDate(str: ISODate): string{
 
 export function isDateOnlyFormat(str: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(str);
+}
+
+export function isISOTimestampFormat(str: string){
+    return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(str);
 }

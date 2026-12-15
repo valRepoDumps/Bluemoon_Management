@@ -5,6 +5,9 @@ import { HouseholdStatus } from "~/types/Household";
 import { generateUUID } from "~/types/UUID";
 import { Err, Ok, Result } from "~/utils/result";
 import { UserRole } from "~/types/User";
+import { isPositiveInteger, isValidPhoneNumber } from "~/utils/stringValidation";
+import { isFutureDate, isValidDate, toDate } from "~/utils/time";
+
 export async function createHouseholdForRequest(
   sql: Tx,
   request: Request,
@@ -27,24 +30,23 @@ export async function createHouseholdForRequest(
   if (
     !number ||
     number.length > 50 ||
-    !/^\d+$/.test(number) ||
+    !isPositiveInteger(number) ||
     !headName ||
     headName.length > 255 ||
     !headBirthDate
   ) {
     return Err("Vui lòng nhập số căn hộ, tên chủ hộ và ngày sinh hợp lệ.");
   }
-  if (headPhone && !/^[0-9+().\-\s]{7,20}$/.test(headPhone)) {
+  if (headPhone && !isValidPhoneNumber(headPhone)) {
     return Err("Số điện thoại không hợp lệ.");
   }
 
-  const date = new Date(`${headBirthDate}T00:00:00.000Z`);
   if (
-    Number.isNaN(date.getTime()) ||
-    date.toISOString().slice(0, 10) !== headBirthDate ||
-    date.getTime() > Date.now()
+    !isValidDate(headBirthDate) ||
+    isFutureDate(headBirthDate) 
   ) {
     return Err("Ngày sinh không hợp lệ.");
+    //không hợp lệ vì nằm trong tương lai. 
   }
 
   try {
@@ -125,7 +127,7 @@ export async function getHouseholdsForRequest(
       name: r.name?.trim() || "Chưa cập nhật tên",
       phoneNumber: r.phoneNumber,
       // DATE columns come back as ISO timestamps; keep only YYYY-MM-DD.
-      birthDate: r.birthDate.slice(0, 10),
+      birthDate: toDate(r.birthDate),
       relationship: r.relationship,
     };
     view.residents.push(resident);

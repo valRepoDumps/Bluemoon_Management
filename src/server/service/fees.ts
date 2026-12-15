@@ -5,8 +5,10 @@ import type { FeeID, HouseHoldID } from "~/types/Ids";
 import { FeePayment, FeeStatus } from "~/types/Payments";
 import { UserRole } from "~/types/User";
 import { generateUUID, isUUID } from "~/types/UUID";
-import { Err, Ok, Result } from "~/utils/result";
-
+import { Err, Ok, type Result } from "~/utils/result";
+import { isPositiveInteger } from "~/utils/stringValidation";
+import { getToday, isFutureDate, isValidDate } from "~/utils/time";
+import { toDate } from "~/utils/time";
 export { FeeStatus };
 
 const MAX_PG_INT = 2_147_483_647;
@@ -61,7 +63,7 @@ export async function createFeeForRequest(
     return Err("Vui lòng nhập tên khoản phí hợp lệ (tối đa 255 ký tự).");
   }
 
-  if (!rawAmount || !/^\d+$/.test(rawAmount)) {
+  if (!rawAmount || !isPositiveInteger(rawAmount)) {
     return Err("Số tiền phải đóng phải là số nguyên không âm.");
   }
 
@@ -74,8 +76,9 @@ export async function createFeeForRequest(
     return Err("Vui lòng chọn hạn đóng.");
   }
 
-  const parsedDate = new Date(`${dueDate}T00:00:00.000Z`);
-  if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== dueDate) {
+  if (
+    !isValidDate(dueDate)
+  ) {
     return Err("Hạn đóng không hợp lệ.");
   }
 
@@ -123,16 +126,14 @@ export async function getFeesForRequest(sql: Tx, request: Request): Promise<Resu
       paidByFeeId.set(payment.feeId, (paidByFeeId.get(payment.feeId) ?? 0) + payment.amount);
     }
 
-    const today = new Date().toISOString().slice(0, 10);
-
     const views: FeeView[] = fees.map((fee) => {
-      const dueDate = fee.dueDate.slice(0, 10);
+      const dueDate = toDate(fee.dueDate);
       const paidAmount = paidByFeeId.get(fee.id) ?? 0;
 
       let status: FeeStatus;
       if (paidAmount >= fee.amountDue) {
         status = FeeStatus.PAID;
-      } else if (dueDate < today) {
+      } else if (!isFutureDate(dueDate)) {
         status = FeeStatus.OVERDUE;
       } else if (paidAmount > 0) {
         status = FeeStatus.PARTIAL;

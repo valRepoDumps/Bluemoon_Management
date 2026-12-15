@@ -77,7 +77,7 @@ export async function createFeeForRequest(
   }
 
   if (
-    isValidDate(dueDate)
+    !isValidDate(dueDate)
   ) {
     return Err("Hạn đóng không hợp lệ.");
   }

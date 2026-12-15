@@ -1,4 +1,4 @@
-import { containsLetter, isEmpty } from "~/utils/stringValidation";
+import { containsLetter, containsNumber, isEmpty } from "~/utils/stringValidation";
 
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_BYTES = 72; // bcrypt truncates passwords beyond 72 UTF-8 bytes
@@ -32,7 +32,7 @@ export function validatePasswordPolicy(password: string): PasswordValidationResu
     };
   }
 
-  if (!containsLetter(password) || !containsLetter(password)) {
+  if (!containsNumber(password) || !containsLetter(password)) {
     return {
       valid: false,
       error: "Mật khẩu mới phải bao gồm cả chữ cái và chữ số.",

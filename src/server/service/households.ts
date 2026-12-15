@@ -6,7 +6,7 @@ import { generateUUID } from "~/types/UUID";
 import { Err, Ok, Result } from "~/utils/result";
 import { UserRole } from "~/types/User";
 import { isPositiveInteger, isValidPhoneNumber } from "~/utils/stringValidation";
-import { isFutureDate, toDate } from "~/utils/time";
+import { isFutureDate, isValidDate, toDate } from "~/utils/time";
 
 export async function createHouseholdForRequest(
   sql: Tx,
@@ -42,7 +42,8 @@ export async function createHouseholdForRequest(
   }
 
   if (
-    isFutureDate(headBirthDate)
+    !isValidDate(headBirthDate) ||
+    isFutureDate(headBirthDate) 
   ) {
     return Err("Ngày sinh không hợp lệ.");
     //không hợp lệ vì nằm trong tương lai. 

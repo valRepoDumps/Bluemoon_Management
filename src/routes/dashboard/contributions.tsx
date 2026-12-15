@@ -16,27 +16,27 @@ import { getDonationsQuery } from "~/lib/donations";
 import { getHouseholdsQuery } from "~/lib/households";
 import type { DonationID, HouseHoldID } from "~/types/Ids";
 import { UserRole } from "~/types/User";
+import { getFormattedCurrency } from "~/utils/currency";
 
-const emptyForm = {
+import {
+  getFormattedDate,
+  getToday,
+  isValidDate,
+  isValidDateTime,
+  toDate as fromISODateTimeToDate,
+} from "~/utils/time";
+
+const createEmptyForm = () => ({
   donationId: "",
   householdId: "",
   amount: "",
-  contributionDate: new Date().toISOString().slice(0, 10),
-};
-
+  contributionDate: getToday(),
+});
 
 const inputClass =
   "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
 const primaryBtn =
   "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700";
-
-const formatCurrency = (amount: number) => `${amount.toLocaleString("vi-VN")} đ`;
-
-const formatDate = (value: string) => {
-  if (!value) return "Chưa cập nhật";
-  const [y, m, d] = value.slice(0, 10).split("-");
-  return d ? `${d}/${m}/${y}` : value;
-};
 
 const errorMessage = (err: unknown, fallback: string) =>
   err instanceof Error ? err.message : fallback;
@@ -48,7 +48,7 @@ export default function ContributionTrackingPage() {
   const households = createAsync(() => getHouseholdsQuery());
   const submitContribution = useAction(createContributionAction);
 
-  const [form, setForm] = createStore({ ...emptyForm });
+  const [form, setForm] = createStore(createEmptyForm());
   const [showForm, setShowForm] = createSignal(false);
   const [creating, setCreating] = createSignal(false);
   const [error, setError] = createSignal("");
@@ -89,17 +89,24 @@ export default function ContributionTrackingPage() {
     donationList().find((d) => d.donation_id === form.donationId),
   );
 
-  const outOfCampaignRangeWarning = createMemo(() => {
-    const campaign = selectedCampaignInForm();
-    const date = form.contributionDate;
-    if (!campaign || !date) return "";
-    const start = campaign.start_date.slice(0, 10);
-    const end = campaign.end_date ? campaign.end_date.slice(0, 10) : "";
-    if (date < start || (end && date > end)) {
-      return `Lưu ý: Ngày đóng góp nằm ngoài thời hạn đợt (${formatDate(start)} – ${end ? formatDate(end) : "Không thời hạn"}). Hệ thống vẫn cho phép ghi nhận để hỗ trợ nhập bù dữ liệu.`;
-    }
-    return "";
-  });
+const outOfCampaignRangeWarning = createMemo(() => {
+  const campaign = selectedCampaignInForm();
+  const date = form.contributionDate;
+
+  if (!campaign || !isValidDate(date)) return "";
+
+  const start = fromISODateTimeToDate(campaign.start_date);
+  const end =
+    campaign.end_date && isValidDateTime(campaign.end_date)
+      ? fromISODateTimeToDate(campaign.end_date)
+      : "";
+
+  if (date < start || (end && date > end)) {
+    return `Lưu ý: Ngày đóng góp nằm ngoài thời hạn đợt (${getFormattedDate(start)} – ${getFormattedDate(end, "Không thời hạn")}). 
+      Hệ thống vẫn cho phép ghi nhận để hỗ trợ nhập bù dữ liệu.`;
+  }
+  return "";
+});
 
   const filteredContributions = createMemo(() =>
     filterContributions(contributionList() ?? [], {
@@ -164,6 +171,10 @@ export default function ContributionTrackingPage() {
     setNotice("");
     try {
       const raw = unwrap(form);
+      if (!isValidDate(raw.contributionDate)) {
+        throw new Error("Ngày đóng góp không hợp lệ.");
+      }
+
       const result = await submitContribution({
         donationId: raw.donationId as DonationID,
         householdId: raw.householdId as HouseHoldID,
@@ -172,7 +183,7 @@ export default function ContributionTrackingPage() {
       });
       if (!result.ok) throw new Error(result.error);
       setNotice("Ghi nhận khoản đóng góp thành công!");
-      setForm({ ...emptyForm });
+      setForm(createEmptyForm());
       setShowForm(false);
       await refreshAll();
     } catch (err) {
@@ -334,7 +345,7 @@ export default function ContributionTrackingPage() {
                   Tổng tiền đóng góp
                 </p>
                 <p class="mt-2 text-2xl font-bold text-indigo-600">
-                  {formatCurrency(totalAmount())}
+                  {getFormattedCurrency(totalAmount())}
                 </p>
               </div>
               <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -494,10 +505,10 @@ export default function ContributionTrackingPage() {
                                     Phòng {item.householdNumber}
                                   </td>
                                   <td class="whitespace-nowrap px-4 py-3 text-right font-medium text-slate-900">
-                                    {formatCurrency(item.amount)}
+                                    {getFormattedCurrency(item.amount)}
                                   </td>
                                   <td class="whitespace-nowrap px-4 py-3 text-slate-600">
-                                    {formatDate(item.contributionDate)}
+                                    {getFormattedDate(item.contributionDate)}
                                   </td>
                                   <td class="whitespace-nowrap px-4 py-3 text-slate-600">
                                     {item.recordedByName}
@@ -551,7 +562,7 @@ export default function ContributionTrackingPage() {
                                 {row.participatingHouseholds}
                               </td>
                               <td class="whitespace-nowrap px-4 py-3 text-right font-semibold text-indigo-600">
-                                {formatCurrency(row.totalAmount)}
+                                {getFormattedCurrency(row.totalAmount)}
                               </td>
                             </tr>
                           )}
@@ -594,7 +605,7 @@ export default function ContributionTrackingPage() {
                                 {row.transactionCount}
                               </td>
                               <td class="whitespace-nowrap px-4 py-3 text-right font-semibold text-slate-900">
-                                {formatCurrency(row.totalAmount)}
+                                {getFormattedCurrency(row.totalAmount)}
                               </td>
                             </tr>
                           )}
@@ -648,7 +659,7 @@ export default function ContributionTrackingPage() {
                               {row.transactionCount}
                             </td>
                             <td class="whitespace-nowrap px-4 py-3 text-right font-medium text-slate-900">
-                              {formatCurrency(row.totalAmount)}
+                              {getFormattedCurrency(row.totalAmount)}
                             </td>
                           </tr>
                         )}

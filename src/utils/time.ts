@@ -1,4 +1,4 @@
-import { isDate } from "node:util/types";
+
 
 export type ISODateTime = string; //"2026-12-15T08:30:45.123Z"
 export type ISODate = string; //2026-12-15
@@ -19,9 +19,23 @@ export function getDateStruct(date: ISODate){
     return new Date(`${date}T00:00:00.000Z`);
 }
 
+/*
+*Check whether input yyyy-mm-dd is a valid date. 
+*/
 export function isValidDate(date: ISODate){
     const parsedDate = getDateStruct(date);
     return !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === date
+}
+
+/**
+ * Check whether input is a valid ISO timestamp (e.g. 2026-12-15T21:36:00Z).
+ */
+export function isValidDateTime(date: ISODateTime) {
+  return (
+    isISOTimestampFormat(date) &&
+    isValidDate(date.slice(0, 10) as ISODate) &&
+    !Number.isNaN(new Date(date).getTime())
+  );
 }
 
 /**
@@ -49,12 +63,26 @@ export function toDate(isoString: ISODateTime): ISODate{
 }
 
 /*
-* Accept string of form y-m-d, and return form d/m/y. 
+* Accepts a y-m-d date or an ISO timestamp and returns d/m/y.
+* Returns outputWhenNotDate for anything else.
 */
-export function getFormattedDate(str: ISODate): string{
-    //accept string in form of y-m-d
-    const [y, m, d] = str.split("-");
-    return d ? `${d}/${m}/${y}` : str;
+export function getFormattedDate(
+  str: unknown,
+  outputWhenNotDate: string = "Chưa cập nhật",
+): string {
+  if (typeof str !== "string") return outputWhenNotDate;
+
+  let dateOnly: ISODate;
+  if (isDateOnlyFormat(str)) {
+    dateOnly = str;
+  } else if (isValidDateTime(str)) {
+    dateOnly = toDate(str);
+  } else {
+    return outputWhenNotDate;
+  }
+
+  const [y, m, d] = dateOnly.split("-");
+  return `${d}/${m}/${y}`;
 }
 
 export function isDateOnlyFormat(str: string): boolean {

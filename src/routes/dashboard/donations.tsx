@@ -9,7 +9,7 @@ import {
 } from "~/lib/donations";
 import type { Donation } from "~/types/Payments";
 import { UserRole } from "~/types/User";
-
+import { getFormattedDate } from "~/utils/time";
 const emptyForm = { name: "", startDate: "", endDate: "" };
 type FormKey = keyof typeof emptyForm;
 
@@ -21,11 +21,11 @@ const primaryBtn =
 const errorMessage = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
 
-const formatDate = (value?: string) => {
-  if (!value) return "Không thời hạn";
-  const [year, month, day] = value.slice(0, 10).split("-");
-  return day ? `${day}/${month}/${year}` : value;
-};
+// const getFormattedDate = (value?: string) => {
+//   if (!value) return "Không thời hạn";
+//   const [year, month, day] = value.slice(0, 10).split("-");
+//   return day ? `${day}/${month}/${year}` : value;
+// };
 
 export default function DonationManagementPage() {
   const user = createAsync(() => requireUserQuery());
@@ -284,10 +284,10 @@ export default function DonationManagementPage() {
                                   {donation.name}
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3 text-slate-600">
-                                  {formatDate(donation.start_date)}
+                                  {getFormattedDate(donation.start_date, "Không thời hạn")}
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3 text-slate-600">
-                                  {formatDate(donation.end_date)}
+                                  {getFormattedDate(donation.end_date, "Không thời hạn")}
                                 </td>
                                 <Show when={canCreate()}>
                                   <td class="whitespace-nowrap px-4 py-3 text-right">

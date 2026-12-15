@@ -1,11 +1,12 @@
 import type { ContributionView } from "~/server/service/contributions";
 import type { DonationID, HouseHoldID } from "~/types/Ids";
+import type { ISODate } from "~/utils/time";
 
 export interface ContributionFilterOptions {
   donationId: string; // "ALL" or DonationID
   householdId: string; // "ALL" or HouseHoldID
-  fromDate: string; // "" or YYYY-MM-DD
-  toDate: string; // "" or YYYY-MM-DD
+  fromDate: ISODate; // "" or YYYY-MM-DD
+  toDate: ISODate; // "" or YYYY-MM-DD
 }
 
 export interface CampaignSummary {

@@ -191,9 +191,14 @@ describe("getFormattedDate", () => {
     expect(getFormattedDate("1992-08-05")).toBe("05/08/1992");
   });
 
-  it("returns the input unchanged when it has no day part", () => {
-    expect(getFormattedDate("2026-12")).toBe("2026-12");
-    expect(getFormattedDate("garbage")).toBe("garbage");
-    expect(getFormattedDate("")).toBe("");
+  it("returns the fallback when the input is not a date", () => {
+    expect(getFormattedDate("2026-12")).toBe("Chưa cập nhật");
+    expect(getFormattedDate("garbage")).toBe("Chưa cập nhật");
+    expect(getFormattedDate("")).toBe("Chưa cập nhật");
+  });
+
+  it("uses a custom fallback when provided", () => {
+    expect(getFormattedDate("garbage", "N/A")).toBe("N/A");
+    expect(getFormattedDate(null, "")).toBe("");
   });
 });

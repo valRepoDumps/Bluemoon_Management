@@ -7,8 +7,7 @@ import { UserRole } from "~/types/User";
 import { generateUUID, isUUID } from "~/types/UUID";
 import { Err, Ok, type Result } from "~/utils/result";
 import { isPositiveInteger } from "~/utils/stringValidation";
-import { getToday, isFutureDate, isValidDate } from "~/utils/time";
-import { toDate } from "~/utils/time";
+import { isFutureDate, isValidDate, toDate } from "~/utils/time";
 export { FeeStatus };
 
 const MAX_PG_INT = 2_147_483_647;
@@ -76,9 +75,7 @@ export async function createFeeForRequest(
     return Err("Vui lòng chọn hạn đóng.");
   }
 
-  if (
-    !isValidDate(dueDate)
-  ) {
+  if (!isValidDate(dueDate)) {
     return Err("Hạn đóng không hợp lệ.");
   }
 

@@ -26,9 +26,6 @@ export default function Nav() {
           <li class={`border-b-2 ${active("/")} mx-1.5 sm:mx-6`}>
             <A href="/">Home</A>
           </li>
-          <li class={`border-b-2 ${active("/about")} mx-1.5 sm:mx-6`}>
-            <A href="/about">About</A>
-          </li>
           <Suspense>
             <Show when={user()}>
               <li class={`border-b-2 ${active("/dashboard")} mx-1.5 sm:mx-6`}>

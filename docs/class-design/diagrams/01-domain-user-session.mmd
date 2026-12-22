@@ -1,0 +1,31 @@
+classDiagram
+  direction LR
+
+  class UserRole {
+    <<enumeration>>
+    ADMIN
+    STAFF
+    MANAGER
+  }
+  class User {
+    <<interface>>
+    +id: UserID
+    +email: string
+    +passwordHash: string
+    +name: string
+    +role: UserRole
+    +createdAt: string
+    +updatedAt: string
+    +deletedAt: string|null
+  }
+  class Session {
+    <<interface>>
+    +id: SessionID
+    +userId: UserID
+    +token: string
+    +createdAt: string
+    +expiresAt: string
+  }
+
+  Session "0..*" --> "1" User : userId
+  User ..> UserRole : role

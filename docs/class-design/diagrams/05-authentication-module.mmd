@@ -1,0 +1,66 @@
+classDiagram
+  direction LR
+
+  class AuthService {
+    <<module>>
+    +hashSessionToken(rawToken)
+    +generateSessionToken()
+    +parseSessionTokenFromRequest(request)
+    +buildSessionCookieHeader(rawToken, maxAgeSeconds)
+    +buildClearedSessionCookieHeader()
+    +isSameOriginRequest(request)
+    +loginUser(sql, email, password)
+    +getSessionUser(sql, request)
+    +logoutSession(sql, request)
+    +changeUserPassword(sql, params)
+  }
+  class SafeUser {
+    <<interface>>
+    +id: UUID
+    +email: string
+    +name: string
+    +role: UserRole
+  }
+  class AuthenticatedSession {
+    <<interface>>
+    +sessionId: UUID
+    +user: SafeUser
+  }
+  class AuthActionResult~T~ {
+    <<union-type>>
+    +ok: true|false
+    +data: T (success)
+    +code: ErrorCode (failure)
+    +status: number (failure)
+    +message: string (failure)
+  }
+  class PasswordHash {
+    <<module>>
+    +hashPassword(password)
+    +verifyPassword(password, hash)
+    +hashPasswordSync(password)
+    +verifyPasswordSync(password, hash)
+  }
+  class PasswordPolicy {
+    <<module>>
+    +PASSWORD_MIN_LENGTH
+    +PASSWORD_MAX_BYTES
+    +validatePasswordPolicy(password)
+  }
+  class PasswordValidationResult {
+    <<interface>>
+    +valid: boolean
+    +error?: string
+  }
+  class DatabaseFetch {
+    <<module>>
+  }
+
+  AuthService ..> SafeUser : returns
+  AuthService ..> AuthenticatedSession : returns
+  AuthService ..> AuthActionResult : returns
+  AuthService ..> DatabaseFetch : reads and writes
+  AuthService ..> PasswordHash : hashes and verifies
+  AuthService ..> PasswordPolicy : validates new passwords
+  PasswordPolicy ..> PasswordValidationResult : returns
+  AuthenticatedSession --> SafeUser : user

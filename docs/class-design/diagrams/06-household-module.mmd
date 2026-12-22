@@ -1,0 +1,46 @@
+classDiagram
+  direction LR
+
+  class HouseholdService {
+    <<module>>
+    +createHouseholdForRequest(sql, request, input)
+    +getHouseholdsForRequest(sql, request)
+  }
+  class NewHousehold {
+    <<interface>>
+    +number: string
+    +headName: string
+    +headPhone: string
+    +headBirthDate: string
+  }
+  class HouseholdView {
+    <<interface>>
+    +id: string
+    +number: string
+    +status: string
+    +head: ResidentView|null
+    +residents: ResidentView[]
+  }
+  class ResidentView {
+    <<interface>>
+    +id: string
+    +name: string
+    +phoneNumber: string|null
+    +birthDate: string
+    +relationship: string
+  }
+  class Result~T~
+  class DatabaseFetch {
+    <<module>>
+  }
+  class AuthService {
+    <<module>>
+  }
+
+  HouseholdView --> "0..*" ResidentView : residents
+  HouseholdView --> "0..1" ResidentView : head
+  HouseholdService ..> NewHousehold : accepts
+  HouseholdService ..> HouseholdView : returns
+  HouseholdService ..> Result~T~ : returns
+  HouseholdService ..> DatabaseFetch : reads and writes
+  HouseholdService ..> AuthService : authenticates requests

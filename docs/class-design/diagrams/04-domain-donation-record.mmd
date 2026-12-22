@@ -1,0 +1,32 @@
+classDiagram
+  direction LR
+
+  class Donation {
+    <<interface>>
+    +donation_id: DonationID
+    +name: string
+    +start_date: ISODate
+    +end_date?: ISODate
+  }
+  class DonationRecord {
+    <<interface>>
+    +id: DonationRecordID
+    +donationId: DonationID
+    +householdId: HouseHoldID
+    +amount: number
+    +contributionDate: ISODateTime
+    +recordedBy: UserID
+  }
+  class Household {
+    <<reference>>
+  }
+  class User {
+    <<reference>>
+  }
+
+  DonationRecord "0..*" --> "1" Donation : donationId
+  DonationRecord "0..*" --> "1" Household : householdId
+  DonationRecord "0..*" --> "1" User : recordedBy
+
+  note for Household "Reference only; full definition is in Domain Model 2."
+  note for User "Reference only; full definition is in Domain Model 1."

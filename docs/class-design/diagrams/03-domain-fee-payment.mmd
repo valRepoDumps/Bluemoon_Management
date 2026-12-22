@@ -1,0 +1,40 @@
+classDiagram
+  direction LR
+
+  class FeeStatus {
+    <<enumeration>>
+    PAID
+    PARTIAL
+    OVERDUE
+    UNPAID
+  }
+  class Fee {
+    <<interface>>
+    +fee_id: FeeID
+    +household_id: HouseHoldID
+    +fee_name: string
+    +amount_due: number
+    +due_date: ISODate
+  }
+  class FeePayment {
+    <<interface>>
+    +id: PaymentID
+    +feeId: FeeID
+    +amount: number
+    +paymentDate: ISODateTime
+    +recordedBy: UserID
+  }
+  class Household {
+    <<reference>>
+  }
+  class User {
+    <<reference>>
+  }
+
+  Fee "0..*" --> "1" Household : household_id
+  FeePayment "0..*" --> "1" Fee : feeId
+  FeePayment "0..*" --> "1" User : recordedBy
+  Fee ..> FeeStatus : status is computed by FeeService
+
+  note for Household "Reference only; full definition is in Domain Model 2."
+  note for User "Reference only; full definition is in Domain Model 1."

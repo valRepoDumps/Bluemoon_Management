@@ -1,0 +1,83 @@
+classDiagram
+  direction LR
+
+  class FeeService {
+    <<module>>
+    +createFeeForRequest(sql, request, input)
+    +getFeesForRequest(sql, request)
+    +getFeePayments(sql, request, feeId)
+    +createFeePayment(sql, request, newPayment)
+  }
+  class FeeView {
+    <<interface>>
+    +id: FeeID
+    +householdId: HouseHoldID
+    +householdNumber: string
+    +feeName: string
+    +amountDue: number
+    +paidAmount: number
+    +dueDate: string
+    +status: FeeStatus
+  }
+  class NewFee {
+    <<interface>>
+    +householdId: HouseHoldID
+    +feeName: string
+    +amountDue: string|number
+    +dueDate: string
+  }
+  class NewFeePaymentDTO {
+    <<interface>>
+    +feeId?: FeeID
+    +amount?: number
+    +paymentDate?: ISODateTime
+  }
+  class Quarter {
+    <<enumeration>>
+    Q1
+    Q2
+    Q3
+    Q4
+  }
+  class QuarterFilter {
+    <<type-alias>>
+  }
+  class StatusFilter {
+    <<type-alias>>
+  }
+  class FeeFilterHelpers {
+    <<module>>
+    +getRemainingAmount(fee): number
+    +getQuarterFromDate(dueDate: string): Quarter|null
+    +getYearFromDate(dueDate: string): string|null
+    +getAvailableYears(fees): string[]
+    +filterFees(fees: FeeView[], options: FeeFilterOptions): FeeView[]
+  }
+  class FeeFilterOptions {
+    <<interface>>
+    +quarter: QuarterFilter
+    +year: string
+    +status: StatusFilter
+  }
+  class Result~T~
+  class DatabaseFetch {
+    <<module>>
+  }
+  class AuthService {
+    <<module>>
+  }
+
+  FeeService ..> NewFee : accepts
+  FeeService ..> NewFeePaymentDTO : accepts
+  FeeService ..> FeeView : returns
+  FeeService ..> Result~T~ : returns
+  FeeService ..> DatabaseFetch : reads and writes
+  FeeService ..> AuthService : authenticates requests
+  FeeFilterHelpers ..> FeeView : filters
+  FeeFilterHelpers ..> FeeFilterOptions : accepts
+  FeeFilterOptions ..> QuarterFilter : quarter
+  FeeFilterOptions ..> StatusFilter : status
+  QuarterFilter ..> Quarter : includes
+
+  note for QuarterFilter "Type alias: 'ALL' or Quarter."
+  note for StatusFilter "Type alias: 'ALL', 'PAID', or 'UNPAID_GROUP'."

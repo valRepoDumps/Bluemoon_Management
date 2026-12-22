@@ -224,7 +224,7 @@ export default function HouseholdManagementPage() {
                             <th class="px-4 py-3">Chủ hộ</th>
                             <th class="px-4 py-3">Số điện thoại</th>
                             <th class="px-4 py-3 text-center">Cư dân</th>
-                            <th class="px-4 py-3 text-right">Chi tiết</th>
+                            <th class="px-4 py-3 text-right">Quản lý</th>
                           </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -247,8 +247,14 @@ export default function HouseholdManagementPage() {
                                   <td class="px-4 py-3 text-center">
                                     {household.residents.length}
                                   </td>
-                                  <td class="whitespace-nowrap px-4 py-3 text-right text-indigo-600">
-                                    {expandedId() === household.id ? "Thu gọn ▲" : "Xem ▼"}
+                                  <td class="whitespace-nowrap px-4 py-3 text-right">
+                                    <A
+                                      href={`/dashboard/households/${household.id}`}
+                                      onClick={(e) => e.stopPropagation()}
+                                      class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                                    >
+                                      Quản lý →
+                                    </A>
                                   </td>
                                 </tr>
                                 <Show when={expandedId() === household.id}>

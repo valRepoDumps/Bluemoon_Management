@@ -141,6 +141,7 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
   });
 
   it("lists households with their head and residents", async () => {
+    //1
     const list = await listHouseholds();
     const household = list.find((h) => h.id === existingHouseholdId);
 
@@ -154,11 +155,13 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
   });
 
   it("refuses to list households without a session", async () => {
+    //2
     const result = await getHouseholdsForRequest(sql, buildRequest({ token: null }));
     expect(result).toEqual({ ok: false, error: "Unauthenticated" });
   });
 
   it("creates a household with its head resident and trims input", async () => {
+    //3
     const result = await createHouseholdForRequest(
       sql,
       buildRequest(),
@@ -180,6 +183,7 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
   });
 
   it("stores an empty phone number as null", async () => {
+    //4
     const result = await createHouseholdForRequest(
       sql,
       buildRequest(),
@@ -192,10 +196,12 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
   });
 
   it("rejects a duplicate apartment number", async () => {
+    //5
     await expectRejected(input({ number: "101" }), "Số căn hộ này đã tồn tại.");
   });
 
   it("rejects a request without a session", async () => {
+    //6
     await expectRejected(
       input({ number: "503" }),
       "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
@@ -204,6 +210,7 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
   });
 
   it("rejects a user without permission", async () => {
+    //7
     await expectRejected(
       input({ number: "504" }),
       "Bạn không có quyền thêm hộ gia đình.",
@@ -212,6 +219,7 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
   });
 
   it("rejects a cross-origin request", async () => {
+    //8
     await expectRejected(
       input({ number: "505" }),
       "Yêu cầu không hợp lệ.",
@@ -220,20 +228,22 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
   });
 
   it.each([
-    { label: "blank apartment number", data: { number: "   " } },
-    { label: "apartment number over 50 characters", data: { number: "1".repeat(51) } },
-    { label: "blank head name", data: { headName: "" } },
-    { label: "head name over 255 characters", data: { headName: "a".repeat(256) } },
-    { label: "missing birth date", data: { headBirthDate: "" } },
+    { label: "blank apartment number", data: { number: "   " } }, //9
+    { label: "apartment number over 50 characters", data: { number: "1".repeat(51) } }, //10
+    { label: "blank head name", data: { headName: "" } }, //11
+    { label: "head name over 255 characters", data: { headName: "a".repeat(256) } }, //12
+    { label: "missing birth date", data: { headBirthDate: "" } }, //13
   ])("rejects $label", async ({ data }) => {
     await expectRejected(input(data), "Vui lòng nhập số căn hộ, tên chủ hộ và ngày sinh hợp lệ.");
   });
 
   it("rejects an invalid phone number", async () => {
+    //14
     await expectRejected(input({ headPhone: "abc-invalid" }), "Số điện thoại không hợp lệ.");
   });
 
   it.each(["2020-02-30", "not-a-date", "2099-01-01"])(
+    //15, 16, 17
     "rejects birth date %s",
     async (headBirthDate) => {
       await expectRejected(input({ headBirthDate }), "Ngày sinh không hợp lệ.");
@@ -241,6 +251,7 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
   );
 
   it("rolls back the household if inserting the resident fails", async () => {
+    //18
     // Force the second insert in the transaction to fail
     await addRejectValueConstraint(sql, "residents", "name", "FAIL", "reject_test_name");
     const log = vi.spyOn(console, "error").mockImplementation(() => {});

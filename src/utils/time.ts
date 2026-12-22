@@ -3,6 +3,13 @@
 export type ISODateTime = string; //"2026-12-15T08:30:45.123Z"
 export type ISODate = string; //2026-12-15
 
+export enum Quarter {
+  Q1 = "Q1",
+  Q2 = "Q2",
+  Q3 = "Q3",
+  Q4 = "Q4",
+}
+
 export function getToday() : ISODate{
     return getTodayISOString().slice(0, 10);
 }
@@ -92,3 +99,28 @@ export function isDateOnlyFormat(str: string): boolean {
 export function isISOTimestampFormat(str: string){
     return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(str);
 }
+
+/**
+ * Extracts the 4-digit year from a YYYY-MM-DD dueDate string.
+ */
+export function getYearFromDate(dueDate: ISODate): string | null {
+  const year = dueDate.slice(0, 4);
+  return /^\d{4}$/.test(year) ? year : null;
+}
+
+/**
+ * Extracts the calendar quarter (Q1-Q4) from a YYYY-MM-DD dueDate string.
+ * Assumption: Because the database schema has no separate billing-period column,
+ * `dueDate` is used as the basis for quarter classification.
+ */
+export function getQuarterFromDate(dueDate: ISODate): Quarter | null {
+  const parts = dueDate.split("-");
+  if (parts.length < 2) return null;
+  const month = Number(parts[1]);
+  if (!Number.isInteger(month) || month < 1 || month > 12) return null;
+  if (month <= 3) return Quarter.Q1;
+  if (month <= 6) return Quarter.Q2;
+  if (month <= 9) return Quarter.Q3;
+  return Quarter.Q4;
+}
+

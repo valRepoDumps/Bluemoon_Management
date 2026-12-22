@@ -66,7 +66,7 @@ export const requireUserQuery = query(async (): Promise<SafeUser> => {
       error instanceof Error ? error.message : "Unknown error",
     );
   }
-
+  
   if (!session) {
     throw redirect("/login");
   }

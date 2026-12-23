@@ -23,5 +23,5 @@ classDiagram
   }
 
   Resident "0..*" --> "1" Household : householdId
-  Household --> "0..1" Resident : headId (nullable; no DB foreign key)
+  Household --> "0..1" Resident : headId (nullable no DB foreign key)
   Household ..> HouseholdStatus : status

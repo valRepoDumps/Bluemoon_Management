@@ -14,6 +14,7 @@ import {
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { requireUserQuery } from "~/lib/auth";
 import { getGeneralReportQuery } from "~/lib/reports";
+import { getFormattedDateTime } from "~/utils/time";
 
 const formatCurrency = (amount: number) => `${amount.toLocaleString("vi-VN")} đ`;
 
@@ -22,18 +23,6 @@ const formatNumber = (value: number) => value.toLocaleString("vi-VN");
 const formatMonthLabel = (month: string) => {
   const [year, m] = month.split("-");
   return m && year ? `T${Number(m)}/${year.slice(2)}` : month;
-};
-
-const formatDateTime = (iso: string) => {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString("vi-VN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
 };
 
 export default function GeneralReportPage() {
@@ -129,7 +118,7 @@ export default function GeneralReportPage() {
                 <Show when={report()}>
                   {(data) => (
                     <span class="text-xs text-slate-500">
-                      Cập nhật lúc: {formatDateTime(data().generatedAt)}
+                      Cập nhật lúc: {getFormattedDateTime(data().generatedAt)}
                     </span>
                   )}
                 </Show>

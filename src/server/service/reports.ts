@@ -1,7 +1,10 @@
-import { type Tx } from "~/server/database/common/DatabaseFetch";
+import { getMany, type Tx } from "~/server/database/common/DatabaseFetch";
+import { Tables } from "~/server/database/common/Schema";
 import { getSessionUser } from "~/server/service/auth";
 import { HouseholdStatus } from "~/types/Household";
+import type { FeeID, HouseHoldID } from "~/types/Ids";
 import { Err, Ok, type Result } from "~/utils/result";
+import { getToday, isFutureDate, toDate } from "~/utils/time";
 
 export interface HouseholdReportStats {
   totalHouseholds: number;
@@ -46,10 +49,20 @@ export interface GeneralReport {
   monthlyFinancials: MonthlyFinancialPoint[];
 }
 
+function getLatestSixMonthKeys(): string[] {
+  const now = new Date();
+  const keys: string[] = [];
+  for (let offset = 5; offset >= 0; offset -= 1) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - offset, 1));
+    keys.push(d.toISOString().slice(0, 7));
+  }
+  return keys;
+}
+
 /**
- * Generates an aggregated general report covering households, residents,
+ * Generates a general report covering households, residents,
  * fee collection statuses, voluntary contributions, and the latest 6 months
- * of financial activity.
+ * of financial activity using existing DatabaseFetch helpers.
  */
 export async function getGeneralReport(
   sql: Tx,
@@ -61,192 +74,146 @@ export async function getGeneralReport(
   }
 
   try {
-    const [householdRows, residentRows, feeRows, contributionRows, monthlyRows] =
+    const [households, residents, fees, payments, donations, contributions] =
       await Promise.all([
-        sql<{
-          totalHouseholds: number;
-          activeHouseholds: number;
-          vacantHouseholds: number;
-        }[]>`
-          SELECT
-            COUNT(*)::int AS "totalHouseholds",
-            COUNT(*) FILTER (WHERE status = ${HouseholdStatus.ACTIVE})::int AS "activeHouseholds",
-            COUNT(*) FILTER (WHERE status = ${HouseholdStatus.VACANT})::int AS "vacantHouseholds"
-          FROM households
-        `,
-
-        sql<{ totalResidents: number }[]>`
-          SELECT COUNT(*)::int AS "totalResidents"
-          FROM residents
-        `,
-
-        sql<{
-          totalFees: number;
-          paidFees: number;
-          partialFees: number;
-          unpaidFees: number;
-          overdueFees: number;
-          totalAmountDue: number;
-          totalPaidAmount: number;
-          outstandingAmount: number;
-        }[]>`
-          WITH paid_per_fee AS (
-            SELECT fee_id, SUM(amount) AS paid
-            FROM payments
-            GROUP BY fee_id
-          )
-          SELECT
-            COUNT(*)::int AS "totalFees",
-            COUNT(*) FILTER (
-              WHERE COALESCE(p.paid, 0) >= f.amount_due
-            )::int AS "paidFees",
-            COUNT(*) FILTER (
-              WHERE COALESCE(p.paid, 0) < f.amount_due
-                AND f.due_date > CURRENT_DATE
-                AND COALESCE(p.paid, 0) > 0
-            )::int AS "partialFees",
-            COUNT(*) FILTER (
-              WHERE COALESCE(p.paid, 0) < f.amount_due
-                AND f.due_date > CURRENT_DATE
-                AND COALESCE(p.paid, 0) = 0
-            )::int AS "unpaidFees",
-            COUNT(*) FILTER (
-              WHERE COALESCE(p.paid, 0) < f.amount_due
-                AND f.due_date <= CURRENT_DATE
-            )::int AS "overdueFees",
-            COALESCE(SUM(f.amount_due), 0)::double precision AS "totalAmountDue",
-            COALESCE(SUM(COALESCE(p.paid, 0)), 0)::double precision AS "totalPaidAmount",
-            COALESCE(SUM(GREATEST(f.amount_due - COALESCE(p.paid, 0), 0)), 0)::double precision AS "outstandingAmount"
-          FROM fees f
-          LEFT JOIN paid_per_fee p ON p.fee_id = f.id
-        `,
-
-        sql<{
-          totalCampaigns: number;
-          activeCampaigns: number;
-          totalTransactions: number;
-          contributingHouseholds: number;
-          totalAmount: number;
-        }[]>`
-          WITH campaign_stats AS (
-            SELECT
-              COUNT(*)::int AS total_campaigns,
-              COUNT(*) FILTER (
-                WHERE start_date <= CURRENT_DATE
-                  AND (end_date IS NULL OR end_date >= CURRENT_DATE)
-              )::int AS active_campaigns
-            FROM donations
-          ),
-          contribution_stats AS (
-            SELECT
-              COUNT(*)::int AS total_transactions,
-              COUNT(DISTINCT household_id)::int AS contributing_households,
-              COALESCE(SUM(amount), 0)::double precision AS total_amount
-            FROM contributions
-          )
-          SELECT
-            ca.total_campaigns AS "totalCampaigns",
-            ca.active_campaigns AS "activeCampaigns",
-            co.total_transactions AS "totalTransactions",
-            co.contributing_households AS "contributingHouseholds",
-            co.total_amount AS "totalAmount"
-          FROM campaign_stats ca
-          CROSS JOIN contribution_stats co
-        `,
-
-        sql<{
-          month: string;
-          feePayments: number;
-          contributions: number;
-        }[]>`
-          WITH months AS (
-            SELECT generate_series(
-              date_trunc('month', CURRENT_DATE) - interval '5 months',
-              date_trunc('month', CURRENT_DATE),
-              interval '1 month'
-            )::date AS month
-          ),
-          monthly_payments AS (
-            SELECT
-              date_trunc('month', payment_date)::date AS month,
-              COALESCE(SUM(amount), 0)::double precision AS total
-            FROM payments
-            WHERE payment_date >= date_trunc('month', CURRENT_DATE) - interval '5 months'
-              AND payment_date < date_trunc('month', CURRENT_DATE) + interval '1 month'
-            GROUP BY 1
-          ),
-          monthly_contributions AS (
-            SELECT
-              date_trunc('month', contribution_date)::date AS month,
-              COALESCE(SUM(amount), 0)::double precision AS total
-            FROM contributions
-            WHERE contribution_date >= date_trunc('month', CURRENT_DATE) - interval '5 months'
-              AND contribution_date < date_trunc('month', CURRENT_DATE) + interval '1 month'
-            GROUP BY 1
-          )
-          SELECT
-            to_char(m.month, 'YYYY-MM') AS month,
-            COALESCE(mp.total, 0)::double precision AS "feePayments",
-            COALESCE(mc.total, 0)::double precision AS contributions
-          FROM months m
-          LEFT JOIN monthly_payments mp ON mp.month = m.month
-          LEFT JOIN monthly_contributions mc ON mc.month = m.month
-          ORDER BY m.month ASC
-        `,
+        getMany(sql, Tables.households),
+        getMany(sql, Tables.residents),
+        getMany(sql, Tables.fees),
+        getMany(sql, Tables.payments),
+        getMany(sql, Tables.donations),
+        getMany(sql, Tables.contributions),
       ]);
 
-    const h = householdRows[0];
-    const r = residentRows[0];
-    const f = feeRows[0];
-    const c = contributionRows[0];
+    const today = getToday();
 
-    const totalHouseholds = Number(h?.totalHouseholds ?? 0);
-    const totalResidents = Number(r?.totalResidents ?? 0);
+    // 1. Household & resident statistics
+    const totalHouseholds = households.length;
+    let activeHouseholds = 0;
+    let vacantHouseholds = 0;
+    for (const h of households) {
+      if (h.status === HouseholdStatus.ACTIVE) {
+        activeHouseholds += 1;
+      } else if (h.status === HouseholdStatus.VACANT) {
+        vacantHouseholds += 1;
+      }
+    }
+    const totalResidents = residents.length;
     const averageResidentsPerHousehold =
       totalHouseholds > 0
         ? Math.round((totalResidents / totalHouseholds) * 100) / 100
         : 0;
 
-    const totalAmountDue = Number(f?.totalAmountDue ?? 0);
-    const totalPaidAmount = Number(f?.totalPaidAmount ?? 0);
-    const outstandingAmount = Number(f?.outstandingAmount ?? 0);
+    // 2. Fee statistics (aggregate payment totals per feeId before evaluating statuses)
+    const paidByFeeId = new Map<FeeID, number>();
+    for (const payment of payments) {
+      paidByFeeId.set(
+        payment.feeId,
+        (paidByFeeId.get(payment.feeId) ?? 0) + payment.amount,
+      );
+    }
+
+    let paidFees = 0;
+    let partialFees = 0;
+    let unpaidFees = 0;
+    let overdueFees = 0;
+    let totalAmountDue = 0;
+    let totalPaidAmount = 0;
+    let outstandingAmount = 0;
+
+    for (const fee of fees) {
+      const dueDate = toDate(fee.dueDate);
+      const paidAmount = paidByFeeId.get(fee.id) ?? 0;
+
+      totalAmountDue += fee.amountDue;
+      totalPaidAmount += paidAmount;
+      outstandingAmount += Math.max(0, fee.amountDue - paidAmount);
+
+      // Same status rules as getFeesForRequest in src/server/service/fees.ts
+      if (paidAmount >= fee.amountDue) {
+        paidFees += 1;
+      } else if (!isFutureDate(dueDate)) {
+        overdueFees += 1;
+      } else if (paidAmount > 0) {
+        partialFees += 1;
+      } else {
+        unpaidFees += 1;
+      }
+    }
+
     const collectionRate =
       totalAmountDue > 0
         ? Math.min(100, Math.round((totalPaidAmount / totalAmountDue) * 1000) / 10)
         : 0;
 
+    // 3. Contribution statistics
+    const totalCampaigns = donations.length;
+    let activeCampaigns = 0;
+    for (const donation of donations) {
+      const startDate = toDate(donation.startDate);
+      const endDate = donation.endDate ? toDate(donation.endDate) : null;
+      if (startDate <= today && (!endDate || endDate >= today)) {
+        activeCampaigns += 1;
+      }
+    }
+
+    const totalTransactions = contributions.length;
+    const contributingHouseholdIds = new Set<HouseHoldID>();
+    let totalContributionAmount = 0;
+    for (const contribution of contributions) {
+      contributingHouseholdIds.add(contribution.householdId);
+      totalContributionAmount += contribution.amount;
+    }
+
+    // 4. Monthly financial statistics (latest 6 months including current month)
+    const monthKeys = getLatestSixMonthKeys();
+    const monthMap = new Map<string, MonthlyFinancialPoint>(
+      monthKeys.map((month) => [month, { month, feePayments: 0, contributions: 0 }]),
+    );
+
+    for (const payment of payments) {
+      const key = payment.paymentDate.slice(0, 7);
+      const point = monthMap.get(key);
+      if (point) {
+        point.feePayments += payment.amount;
+      }
+    }
+
+    for (const contribution of contributions) {
+      const key = contribution.contributionDate.slice(0, 7);
+      const point = monthMap.get(key);
+      if (point) {
+        point.contributions += contribution.amount;
+      }
+    }
+
     return Ok({
       generatedAt: new Date().toISOString(),
       households: {
         totalHouseholds,
-        activeHouseholds: Number(h?.activeHouseholds ?? 0),
-        vacantHouseholds: Number(h?.vacantHouseholds ?? 0),
+        activeHouseholds,
+        vacantHouseholds,
         totalResidents,
         averageResidentsPerHousehold,
       },
       fees: {
-        totalFees: Number(f?.totalFees ?? 0),
-        paidFees: Number(f?.paidFees ?? 0),
-        partialFees: Number(f?.partialFees ?? 0),
-        unpaidFees: Number(f?.unpaidFees ?? 0),
-        overdueFees: Number(f?.overdueFees ?? 0),
+        totalFees: fees.length,
+        paidFees,
+        partialFees,
+        unpaidFees,
+        overdueFees,
         totalAmountDue,
         totalPaidAmount,
         outstandingAmount,
         collectionRate,
       },
       contributions: {
-        totalCampaigns: Number(c?.totalCampaigns ?? 0),
-        activeCampaigns: Number(c?.activeCampaigns ?? 0),
-        totalTransactions: Number(c?.totalTransactions ?? 0),
-        contributingHouseholds: Number(c?.contributingHouseholds ?? 0),
-        totalAmount: Number(c?.totalAmount ?? 0),
+        totalCampaigns,
+        activeCampaigns,
+        totalTransactions,
+        contributingHouseholds: contributingHouseholdIds.size,
+        totalAmount: totalContributionAmount,
       },
-      monthlyFinancials: monthlyRows.map((row) => ({
-        month: row.month,
-        feePayments: Number(row.feePayments ?? 0),
-        contributions: Number(row.contributions ?? 0),
-      })),
+      monthlyFinancials: monthKeys.map((month) => monthMap.get(month)!),
     });
   } catch (error) {
     console.error("General report error:", error);

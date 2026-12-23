@@ -52,9 +52,11 @@ export async function getOne<K extends TableName>(
   sql: Tx,
   name: K,
   where: FetchFilter<K>,
+  options: { forUpdate?: boolean } = {},
 ): Promise<Row<K> | null> {
   const { clause } = whereClause(sql, name, where);
-  const rows = await sql`SELECT * FROM ${sql(snake(name))} ${clause} LIMIT 1`;
+  const lock = options.forUpdate ? sql`FOR UPDATE` : sql``;
+  const rows = await sql`SELECT * FROM ${sql(snake(name))} ${clause} LIMIT 1 ${lock}`;
   return rows[0] ? toObject(name, rows[0]) : null;
 }
 

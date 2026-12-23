@@ -34,5 +34,3 @@ export function Err<E>(error: E): Result<never, E> {
   return { ok: false, error };
 }
 
-export function extractDataOrUndefined(result: Result){
-}

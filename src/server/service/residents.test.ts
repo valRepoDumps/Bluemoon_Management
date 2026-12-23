@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { insertOne, Tx, withTransaction } from "~/server/database/common/DatabaseFetch";
+import {
+  deleteMany,
+  getOne,
+  insertOne,
+  Tx,
+  updateMany,
+  updateOne,
+  withTransaction,
+} from "~/server/database/common/DatabaseFetch";
 import { getSessionUser, isSameOriginRequest } from "~/server/service/auth";
 import { HouseHoldID } from "~/types/Ids";
 import { UserRole } from "~/types/User";
@@ -10,9 +18,14 @@ import {
 } from "./residents";
 
 vi.mock("~/server/database/common/DatabaseFetch", () => ({
+  getOne: vi.fn(),
   insertOne: vi.fn(),
-  withTransaction: vi.fn(),
+  updateOne: vi.fn(),
+  updateMany: vi.fn(),
+  deleteMany: vi.fn(),
+  withTransaction: vi.fn((sql, fn) => fn(sql)),
 }));
+
 vi.mock("~/server/service/auth", () => ({
   getSessionUser: vi.fn(),
   isSameOriginRequest: vi.fn(),
@@ -82,17 +95,17 @@ describe("addResidentForRequest", () => {
   });
 
   it("adds a member to a household with a head", async () => {
-    query.mockResolvedValueOnce([{ headId: "head" }]);
+    vi.mocked(getOne).mockResolvedValueOnce({ headId: "head" } as never);
     expect((await operations.add()).ok).toBe(true);
     expect(vi.mocked(insertOne).mock.calls[0][2]).toMatchObject({ relationship: "Con" });
-    expect(query).toHaveBeenCalledTimes(1); // no household update
+    expect(updateOne).not.toHaveBeenCalled();
   });
 
   it("makes the first resident the head", async () => {
-    query.mockResolvedValueOnce([{ headId: null }]).mockResolvedValueOnce([]);
+    vi.mocked(getOne).mockResolvedValueOnce({ headId: null } as never);
     expect((await operations.add()).ok).toBe(true);
     expect(vi.mocked(insertOne).mock.calls[0][2]).toMatchObject({ relationship: "Chủ hộ" });
-    expect(query).toHaveBeenCalledTimes(2);
+    expect(updateOne).toHaveBeenCalledTimes(1);
   });
 
   it("fails when the household does not exist", async () => {
@@ -107,7 +120,9 @@ describe.each([
   ["remove", operations.remove],
 ])("%s: database results", (_, run) => {
   it("succeeds when a row is affected", async () => {
-    query.mockResolvedValue([{ id: "r1" }]);
+    vi.mocked(getOne).mockResolvedValue({ headId: "someone-else" } as never);
+    vi.mocked(updateMany).mockResolvedValue(1);
+    vi.mocked(deleteMany).mockResolvedValue(1);
     expect((await run()).ok).toBe(true);
   });
 

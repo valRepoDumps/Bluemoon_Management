@@ -1,6 +1,6 @@
-import { A, createAsync, useAction, useParams } from "@solidjs/router";
+import { A, createAsync, useAction, useNavigate, useParams } from "@solidjs/router";
 import { createSignal, For, Show } from "solid-js";
-import { getHouseholdQuery } from "~/lib/households";
+import { deleteHouseholdAction, getHouseholdQuery } from "~/lib/households";
 import { addResidentAction, removeResidentAction, updateResidentAction } from "~/lib/residents";
 import { getFormattedDate, getToday } from "~/utils/time";
 
@@ -8,10 +8,13 @@ const inputClass = "w-full rounded-lg border border-slate-300 px-3 py-2";
 
 export default function HouseholdDetailPage() {
   const params = useParams();
+  const navigate = useNavigate();
   const result = createAsync(() => getHouseholdQuery(params.id!));
   const addResident = useAction(addResidentAction);
   const removeResident = useAction(removeResidentAction);
   const updateResident = useAction(updateResidentAction);
+  const deleteHousehold = useAction(deleteHouseholdAction);
+
   const [editing, setEditing] = createSignal<{ id: string; relationship: string } | null>(null);
   const isHead = () => editing()?.id === household()?.head?.id;
 
@@ -90,6 +93,11 @@ export default function HouseholdDetailPage() {
     void run(() => removeResident(params.id!, id));
   };
 
+  const handleDeleteHousehold = async (number: string | number) => {
+    if (!confirm(`Xóa căn hộ ${number}?`)) return;
+    const ok = await run(() => deleteHousehold(params.id!));
+    if (ok) navigate("/dashboard/households", { replace: true });
+  };
   return (
     <main class="mx-auto max-w-3xl space-y-6 p-6">
       <A href="/dashboard/households" class="text-sm text-indigo-600 hover:underline">
@@ -105,12 +113,22 @@ export default function HouseholdDetailPage() {
       <Show when={household()} fallback={<p>{loadError() ?? "Đang tải dữ liệu..."}</p>}>
         {(h) => (
           <>
-            <div>
-              <h1 class="text-2xl font-bold">Căn hộ {h().number}</h1>
-              <p class="text-sm text-slate-500">
-                {h().status === "ACTIVE" ? "Đang sử dụng" : "Còn trống"} · {h().residents.length} cư
-                dân
-              </p>
+            <div class="flex flex-row justify-between">
+              <div>
+                <h1 class="text-2xl font-bold">Căn hộ {h().number}</h1>
+                <p class="text-sm text-slate-500">
+                  {h().status === "ACTIVE" ? "Đang sử dụng" : "Còn trống"} · {h().residents.length}{" "}
+                  cư dân
+                </p>
+              </div>
+              <button
+                class="text-sm text-red-600 hover:underline disabled:opacity-50"
+                onClick={() => {
+                  handleDeleteHousehold(h().id);
+                }}
+              >
+                Xóa
+              </button>
             </div>
 
             <ul class="divide-y rounded-xl border border-slate-200 bg-white">

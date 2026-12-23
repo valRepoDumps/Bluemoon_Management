@@ -3,6 +3,7 @@ import { getRequestEvent } from "solid-js/web";
 import { getDb } from "~/server/database/common/DatabaseFetch";
 import {
   createHouseholdForRequest,
+  deleteHouseholdForRequest,
   getHouseholdForRequest,
   getHouseholdsForRequest,
   type HouseholdView,
@@ -31,3 +32,10 @@ export const createHouseholdAction = action(async (input: NewHousehold): Promise
   if (!event) return Err("No request event");
   return createHouseholdForRequest(getDb(), event.request, input);
 }, "createHousehold");
+
+export const deleteHouseholdAction = action(async (input: HouseHoldID): Promise<Result> => {
+  "use server";
+  const event = getRequestEvent();
+  if (!event) return Err("No request event");
+  return deleteHouseholdForRequest(getDb(), event.request, input);
+}, "deleteHousehold");

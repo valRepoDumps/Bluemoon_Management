@@ -1,4 +1,5 @@
 import {
+  deleteById,
   getMany,
   getOne,
   insertOne,
@@ -14,7 +15,26 @@ import { generateUUID } from "~/types/UUID";
 import { Err, Ok, Result } from "~/utils/result";
 import { isPositiveInteger, isValidPhoneNumber } from "~/utils/stringValidation";
 import { isFutureDate, isValidDate, toDate } from "~/utils/time";
+export async function deleteHouseholdForRequest(
+  sql: Tx,
+  request: Request,
+  input: HouseHoldID,
+): Promise<Result> {
+  const session = await getSessionUser(sql, request);
+  if (!session) return Err("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+  if (
+    !([UserRole.ADMIN, UserRole.MANAGER, UserRole.STAFF] as string[]).includes(session.user.role)
+  ) {
+    return Err("Bạn không có quyền thêm hộ gia đình.");
+  }
 
+  const ok = await deleteById(sql, "households", input);
+  if (ok) {
+    return Ok();
+  } else {
+    return Err("Xóa hộ gia đình thất bại");
+  }
+}
 export async function createHouseholdForRequest(
   sql: Tx,
   request: Request,

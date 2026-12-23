@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getDateStruct,
   getFormattedDate,
+  getFormattedDateTime,
   getISOStringFromNow,
   getToday,
   getTodayISOString,
@@ -200,5 +201,31 @@ describe("getFormattedDate", () => {
   it("uses a custom fallback when provided", () => {
     expect(getFormattedDate("garbage", "N/A")).toBe("N/A");
     expect(getFormattedDate(null, "")).toBe("");
+  });
+});
+
+describe("getFormattedDateTime", () => {
+  it("formats a valid ISO timestamp with vi-VN locale preserving hour, minute, day, month, and year", () => {
+    const input = "2026-12-15T08:30:45.123Z";
+    const expected = new Date(input).toLocaleString("vi-VN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+    expect(getFormattedDateTime(input)).toBe(expected);
+  });
+
+  it("returns the fallback for invalid or non-datetime inputs", () => {
+    expect(getFormattedDateTime("2026-12-15")).toBe("Chưa cập nhật");
+    expect(getFormattedDateTime("garbage")).toBe("Chưa cập nhật");
+    expect(getFormattedDateTime("")).toBe("Chưa cập nhật");
+    expect(getFormattedDateTime(null)).toBe("Chưa cập nhật");
+  });
+
+  it("uses a custom fallback when provided", () => {
+    expect(getFormattedDateTime("garbage", "N/A")).toBe("N/A");
+    expect(getFormattedDateTime(undefined, "")).toBe("");
   });
 });

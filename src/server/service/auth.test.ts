@@ -20,30 +20,36 @@ import { generateUUID } from "~/types/UUID";
 
 describe("validatePasswordPolicy", () => {
   it("rejects empty or whitespace-only passwords", () => {
+    //19
     expect(validatePasswordPolicy("").valid).toBe(false);
     expect(validatePasswordPolicy("        ").valid).toBe(false);
   });
 
   it("rejects passwords shorter than 8 characters", () => {
+    //20
     expect(validatePasswordPolicy("Abc123").valid).toBe(false);
   });
 
   it("rejects passwords exceeding 72 UTF-8 bytes", () => {
+    //21
     expect(validatePasswordPolicy("a1".repeat(37)).valid).toBe(false);
   });
 
   it("rejects passwords missing letters or digits", () => {
+    //22
     expect(validatePasswordPolicy("12345678").valid).toBe(false);
     expect(validatePasswordPolicy("abcdefgh").valid).toBe(false);
   });
 
   it("accepts a strong password", () => {
+    //23
     expect(validatePasswordPolicy("BlueMoon2026").valid).toBe(true);
   });
 });
 
 describe("isSameOriginRequest", () => {
   it("allows matching Origin and Host", () => {
+    //24
     const req = new Request("http://localhost:3000/api/auth/login", {
       method: "POST",
       headers: {
@@ -55,6 +61,7 @@ describe("isSameOriginRequest", () => {
   });
 
   it("rejects mismatched Origin and Host", () => {
+    //25
     const req = new Request("http://localhost:3000/api/auth/login", {
       method: "POST",
       headers: {
@@ -134,6 +141,7 @@ describe.skipIf(!url)("auth service (PostgreSQL integration)", () => {
 
   describe("loginUser", () => {
     it("authenticates valid credentials and creates a session without exposing passwordHash", async () => {
+      //26
       const result = await loginUser(sql, "  NV.HUONG@bluemoon.com ", initialPassword);
       expect(result.ok).toBe(true);
       if (!result.ok) return;
@@ -151,6 +159,7 @@ describe.skipIf(!url)("auth service (PostgreSQL integration)", () => {
     });
 
     it("rejects incorrect password", async () => {
+      //27
       const result = await loginUser(sql, activeEmail, "WrongPassword1");
       expect(result.ok).toBe(false);
       if (!result.ok) {
@@ -160,6 +169,7 @@ describe.skipIf(!url)("auth service (PostgreSQL integration)", () => {
     });
 
     it("rejects unknown email and soft-deleted accounts", async () => {
+      //28
       const unknown = await loginUser(sql, "nobody@bluemoon.com", initialPassword);
       expect(unknown.ok).toBe(false);
 
@@ -168,6 +178,7 @@ describe.skipIf(!url)("auth service (PostgreSQL integration)", () => {
     });
 
     it("rejects empty fields and invalid email format", async () => {
+      //29
       const empty = await loginUser(sql, "", "");
       expect(empty.ok).toBe(false);
       if (!empty.ok) expect(empty.code).toBe(ErrorCodes.VALIDATION_ERROR);
@@ -180,6 +191,7 @@ describe.skipIf(!url)("auth service (PostgreSQL integration)", () => {
 
   describe("logoutSession & getSessionUser", () => {
     it("invalidates session on logout and clears cookie", async () => {
+      //30
       const login = await loginUser(sql, activeEmail, initialPassword);
       expect(login.ok).toBe(true);
       if (!login.ok) return;
@@ -200,6 +212,7 @@ describe.skipIf(!url)("auth service (PostgreSQL integration)", () => {
     });
 
     it("rejects expired sessions", async () => {
+      //31
       const login = await loginUser(sql, activeEmail, initialPassword);
       expect(login.ok).toBe(true);
       if (!login.ok) return;
@@ -217,6 +230,7 @@ describe.skipIf(!url)("auth service (PostgreSQL integration)", () => {
     });
 
     it("builds HttpOnly session cookies", () => {
+      //32
       const cookie = buildSessionCookieHeader("a".repeat(64));
       expect(cookie).toContain("HttpOnly");
       expect(cookie).toContain("SameSite=Lax");
@@ -225,6 +239,7 @@ describe.skipIf(!url)("auth service (PostgreSQL integration)", () => {
 
   describe("changeUserPassword", () => {
     it("rejects incorrect current password", async () => {
+      //33
       const res = await changeUserPassword(sql, {
         userId: activeUserId,
         currentPassword: "WrongCurrent1",
@@ -236,6 +251,7 @@ describe.skipIf(!url)("auth service (PostgreSQL integration)", () => {
     });
 
     it("rejects empty fields, mismatched confirmation, weak password, and unchanged password", async () => {
+      //34
       const empty = await changeUserPassword(sql, {
         userId: activeUserId,
         currentPassword: "",
@@ -271,6 +287,7 @@ describe.skipIf(!url)("auth service (PostgreSQL integration)", () => {
     });
 
     it("updates password, rotates session, and rejects old password afterwards", async () => {
+      //35
       const login = await loginUser(sql, activeEmail, initialPassword);
       expect(login.ok).toBe(true);
       if (!login.ok) return;

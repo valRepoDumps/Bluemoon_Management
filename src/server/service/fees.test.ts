@@ -138,11 +138,13 @@ describe.skipIf(!url)("fee service (PostgreSQL integration)", () => {
   });
 
   it("refuses to list fees without a session", async () => {
+    //48
     const res = await getFeesForRequest(sql, buildRequest({ token: null }));
     expect(res).toEqual({ ok: false, error: "Unauthenticated" });
   });
 
   it("creates a fee and lists it with household number and status", async () => {
+    //49
     const created = await createFeeForRequest(
       sql,
       buildRequest(),
@@ -167,6 +169,7 @@ describe.skipIf(!url)("fee service (PostgreSQL integration)", () => {
   });
 
   it("computes paid and partial status from payments", async () => {
+    //50
     const feeId = generateUUID();
     await insertOne(sql, Tables.fees, {
       id: feeId,
@@ -199,6 +202,7 @@ describe.skipIf(!url)("fee service (PostgreSQL integration)", () => {
   });
 
   it("rejects unauthenticated, unauthorized, and cross-origin requests", async () => {
+    //51
     const noSession = await createFeeForRequest(
       sql,
       buildRequest({ token: null }),
@@ -226,6 +230,7 @@ describe.skipIf(!url)("fee service (PostgreSQL integration)", () => {
   });
 
   it("rejects invalid household, blank/long feeName, invalid amountDue, and invalid dueDate", async () => {
+    //52
     const cases: NewFee[] = [
       validInput({ householdId: "not-a-uuid" }),
       validInput({ householdId: generateUUID() }),

@@ -40,6 +40,7 @@ describe("contribution input validation", () => {
   const validHouseholdId = generateUUID() as HouseHoldID;
 
   it("accepts valid contribution input", () => {
+    //79
     const res = validateContributionInput({
       donationId: validDonationId,
       householdId: validHouseholdId,
@@ -50,6 +51,7 @@ describe("contribution input validation", () => {
   });
 
   it("rejects invalid UUIDs for donationId and householdId", () => {
+    //80
     expect(
       validateContributionInput({
         donationId: "not-a-uuid",
@@ -70,6 +72,7 @@ describe("contribution input validation", () => {
   });
 
   it("rejects amount <= 0, decimals, or > MAX_PG_INT", () => {
+    //81
     for (const amount of [0, -100, 12.5, 2_147_483_648, "abc"]) {
       expect(
         validateContributionInput({
@@ -83,6 +86,7 @@ describe("contribution input validation", () => {
   });
 
   it("rejects invalid contributionDate", () => {
+    //82
     for (const contributionDate of ["", "2026-02-30", "invalid-date"]) {
       expect(
         validateContributionInput({
@@ -209,6 +213,7 @@ await seedHouseholds(sql, [household]);
   });
 
   it("records a contribution using session user as recordedBy and lists it", async () => {
+    //83
     const res = await createContributionForRequest(sql, authedRequest(staffToken), {
       donationId: campaign.id,
       householdId: household.id,
@@ -234,6 +239,7 @@ await seedHouseholds(sql, [household]);
   });
 
   it("allows multiple contributions from the same household in the same campaign", async () => {
+    //84
     await createContributionForRequest(sql, authedRequest(staffToken), {
       donationId: campaign.id,
       householdId: household.id,
@@ -252,6 +258,7 @@ await seedHouseholds(sql, [household]);
   });
 
   it("rejects unauthenticated, cross-origin, and unauthorized requests", async () => {
+    //85
     const noSession = new Request("http://localhost:3000/dashboard/contributions", {
       headers: { host: "localhost:3000", origin: "http://localhost:3000" },
     });
@@ -290,6 +297,7 @@ expect(
   });
 
   it("rejects non-existent campaign or household", async () => {
+    //86
     expect((await createContributionForRequest(sql, authedRequest(staffToken), {
       donationId: generateUUID() as DonationID,
       householdId: household.id,

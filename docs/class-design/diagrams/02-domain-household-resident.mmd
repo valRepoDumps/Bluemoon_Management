@@ -1,0 +1,27 @@
+classDiagram
+  direction LR
+
+  class HouseholdStatus {
+    <<enumeration>>
+    ACTIVE
+    VACANT
+  }
+  class Household {
+    <<interface>>
+    +household_id: HouseHoldID
+    +headId: ResidentID|null
+    +number: string
+    +status: HouseholdStatus
+  }
+  class Resident {
+    <<interface>>
+    +resident_id: ResidentID
+    +householdId: HouseHoldID
+    +phoneNumber: string|null
+    +birthDate: ISODate
+    +relationship: string
+  }
+
+  Resident "0..*" --> "1" Household : householdId
+  Household --> "0..1" Resident : headId (nullable no DB foreign key)
+  Household ..> HouseholdStatus : status

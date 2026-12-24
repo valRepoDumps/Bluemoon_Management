@@ -1,0 +1,78 @@
+classDiagram
+  direction LR
+
+  class DonationService {
+    <<module>>
+    +validateDonationCampaignInput(input: unknown): Result~ValidatedDonationCampaign~
+    +createDonationForRequest(sql: Tx, request: Request, input: NewDonationCampaign): Promise~Result~
+    +deleteDonationForRequest(sql: Tx, request: Request, input: DeleteDonationCampaignInput): Promise~Result~
+    +getDonationsForRequest(sql: Tx, request: Request): Promise~Result~Donation[]~~
+  }
+  class ContributionService {
+    <<module>>
+    +validateContributionInput(input: unknown): Result~ValidatedContribution~
+    +getContributionsForRequest(sql: Tx, request: Request): Promise~Result~ContributionView[]~~
+    +createContributionForRequest(sql: Tx, request: Request, input: NewContributionInput): Promise~Result~
+  }
+  class NewDonationCampaign {
+    <<interface>>
+    +name: string
+    +startDate: string
+    +endDate?: string
+  }
+  class DeleteDonationCampaignInput {
+    <<interface>>
+    +donationId: DonationID
+  }
+  class ValidatedDonationCampaign {
+    <<type-alias>>
+    +name: string
+    +startDate: string
+    +endDate: ISODate|null
+  }
+  class NewContributionInput {
+    <<interface>>
+    +donationId: DonationID
+    +householdId: HouseHoldID
+    +amount: number|string
+    +contributionDate: string
+  }
+  class ContributionView {
+    <<interface>>
+    +id: DonationRecordID
+    +donationId: DonationID
+    +donationName: string
+    +householdId: HouseHoldID
+    +householdNumber: string
+    +amount: number
+    +contributionDate: string
+    +recordedBy: UserID
+    +recordedByName: string
+  }
+  class ValidatedContribution {
+    <<interface>>
+    +donationId: DonationID
+    +householdId: HouseHoldID
+    +amount: number
+    +contributionDate: string
+  }
+  class Result~T~
+  class DatabaseFetch {
+    <<module>>
+  }
+  class AuthService {
+    <<module>>
+  }
+
+  DonationService ..> NewDonationCampaign : accepts
+  DonationService ..> DeleteDonationCampaignInput : accepts
+  DonationService ..> ValidatedDonationCampaign : validates
+  DonationService ..> Result~T~ : returns
+  ContributionService ..> NewContributionInput : accepts
+  ContributionService ..> ContributionView : returns
+  ContributionService ..> ValidatedContribution : validates
+  ContributionService ..> Result~T~ : returns
+  DonationService ..> DatabaseFetch : reads and writes
+  ContributionService ..> DatabaseFetch : reads and writes
+  DonationService ..> AuthService : authenticates requests
+  ContributionService ..> AuthService : authenticates requests

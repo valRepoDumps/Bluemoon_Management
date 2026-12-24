@@ -1,0 +1,54 @@
+classDiagram
+  direction LR
+
+  class Schema {
+    <<module>>
+    users
+    sessions
+    households
+    residents
+    fees
+    payments
+    donations
+    contributions
+  }
+  class Col~T~ {
+    <<interface>>
+    +sql: string
+    +_type: T
+  }
+  class DatabaseFetch {
+    <<module>>
+    +getDb(): postgres.Sql
+    +getMany(sql, name, where?): Promise~Row[]~
+    +getOne(sql, name, where): Promise~Row|null~
+    +insertMany(sql, name, objects, options?): Promise~void~
+    +insertOne(sql, name, object, options?): Promise~void~
+    +updateMany(sql, name, where, patch): Promise~number~
+    +updateOne(sql, name, where, patch): Promise~number~
+    +updateById(sql, name, id, patch): Promise~boolean~
+    +deleteMany(sql, name, where): Promise~number~
+    +deleteById(sql, name, id): Promise~boolean~
+    +upsertMany(sql, name, objects): Promise~void~
+    +upsertOne(sql, name, object): Promise~void~
+    +addRejectValueConstraint(sql, name, field, value, constraint): Promise~void~
+    +dropConstraint(sql, name, constraint): Promise~void~
+    +withTransaction(sql, fn): Promise~T~
+    +createTable(sql, name): Promise~void~
+    +createTables(): Promise~void~
+  }
+  class Tx {
+    <<type-alias>>
+    postgres.Sql|postgres.TransactionSql
+  }
+  class Row~K~ {
+    <<type-alias>>
+    Schema-derived database row
+  }
+
+  Schema ..> Col~T~ : declares columns
+  DatabaseFetch ..> Schema : uses table metadata
+  DatabaseFetch ..> Tx : accepts
+  DatabaseFetch ..> Row~K~ : reads and writes
+
+%% updateOne is the exported alias of updateMany.

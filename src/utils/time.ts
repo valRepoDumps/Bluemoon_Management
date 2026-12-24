@@ -92,6 +92,30 @@ export function getFormattedDate(
   return `${d}/${m}/${y}`;
 }
 
+/**
+ * Formats an ISO datetime string using Vietnamese locale with hour, minute, day, month, and year.
+ * Returns outputWhenNotDate for invalid or non-string inputs.
+ */
+export function getFormattedDateTime(
+  str: unknown,
+  outputWhenNotDate: string = "Chưa cập nhật",
+): string {
+  if (typeof str !== "string" || !isValidDateTime(str)) {
+    return outputWhenNotDate;
+  }
+  const date = new Date(str);
+  if (Number.isNaN(date.getTime())) {
+    return outputWhenNotDate;
+  }
+  return date.toLocaleString("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
 export function isDateOnlyFormat(str: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(str);
 }

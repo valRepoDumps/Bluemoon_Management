@@ -1,13 +1,40 @@
-import { getMany, getOne, insertOne, withTransaction, type Tx } from "~/server/database/common/DatabaseFetch";
+import {
+  deleteById,
+  getMany,
+  getOne,
+  insertOne,
+  Tx,
+  withTransaction,
+} from "~/server/database/common/DatabaseFetch";
 import { Tables } from "~/server/database/common/Schema";
 import { getSessionUser, isSameOriginRequest } from "~/server/service/auth";
 import { HouseholdStatus } from "~/types/Household";
+import { HouseHoldID } from "~/types/Ids";
+import { UserRole } from "~/types/User";
 import { generateUUID } from "~/types/UUID";
 import { Err, Ok, Result } from "~/utils/result";
-import { UserRole } from "~/types/User";
 import { isPositiveInteger, isValidPhoneNumber } from "~/utils/stringValidation";
 import { isFutureDate, isValidDate, toDate } from "~/utils/time";
+export async function deleteHouseholdForRequest(
+  sql: Tx,
+  request: Request,
+  input: HouseHoldID,
+): Promise<Result> {
+  const session = await getSessionUser(sql, request);
+  if (!session) return Err("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+  if (
+    !([UserRole.ADMIN, UserRole.MANAGER, UserRole.STAFF] as string[]).includes(session.user.role)
+  ) {
+    return Err("Bạn không có quyền thêm hộ gia đình.");
+  }
 
+  const ok = await deleteById(sql, "households", input);
+  if (ok) {
+    return Ok();
+  } else {
+    return Err("Xóa hộ gia đình thất bại");
+  }
+}
 export async function createHouseholdForRequest(
   sql: Tx,
   request: Request,
@@ -17,7 +44,9 @@ export async function createHouseholdForRequest(
 
   const session = await getSessionUser(sql, request);
   if (!session) return Err("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
-  if (!([UserRole.ADMIN, UserRole.MANAGER, UserRole.STAFF] as string[]).includes(session.user.role)) {
+  if (
+    !([UserRole.ADMIN, UserRole.MANAGER, UserRole.STAFF] as string[]).includes(session.user.role)
+  ) {
     return Err("Bạn không có quyền thêm hộ gia đình.");
   }
 
@@ -41,12 +70,9 @@ export async function createHouseholdForRequest(
     return Err("Số điện thoại không hợp lệ.");
   }
 
-  if (
-    !isValidDate(headBirthDate) ||
-    isFutureDate(headBirthDate) 
-  ) {
+  if (!isValidDate(headBirthDate) || isFutureDate(headBirthDate)) {
     return Err("Ngày sinh không hợp lệ.");
-    //không hợp lệ vì nằm trong tương lai. 
+    //không hợp lệ vì nằm trong tương lai.
   }
 
   try {
@@ -75,7 +101,7 @@ export async function createHouseholdForRequest(
       });
     });
 
-return Ok();
+    return Ok();
   } catch (error) {
     console.error("Create household error:", error);
     return Err("Không thể thêm hộ gia đình. Vui lòng thử lại.");
@@ -102,9 +128,7 @@ export async function getHouseholdsForRequest(
 
   // Same ordering the old query had: households by number, residents by birth date then id.
   households.sort((a, b) => a.number - b.number);
-  residents.sort(
-    (a, b) => a.birthDate.localeCompare(b.birthDate) || a.id.localeCompare(b.id),
-  );
+  residents.sort((a, b) => a.birthDate.localeCompare(b.birthDate) || a.id.localeCompare(b.id));
 
   const views = new Map<string, HouseholdView>();
   for (const h of households) {
@@ -136,9 +160,63 @@ export async function getHouseholdsForRequest(
     }
   }
 
-return Ok(Array.from(views.values()));
+  return Ok(Array.from(views.values()));
 }
+/**
+ * Service function to fetch household for a given request with a given id.
+ * Returns Err("Unauthenticated") when there is no valid session.
+ */
+export async function getHouseholdForRequest(
+  sql: Tx,
+  request: Request,
+  id: HouseHoldID,
+): Promise<Result<HouseholdView>> {
+  const session = await getSessionUser(sql, request);
+  if (!session) {
+    return Err("Unauthenticated");
+  }
+  const result = await sql<HouseholdView[]>`
+    SELECT
+      h.id,
+      h.head_id AS "headId",
+      h.number,
+      h.status,
+      CASE WHEN hr.id IS NULL THEN NULL ELSE
+        json_build_object(
+          'id', hr.id,
+          'householdId', hr.household_id,
+          'name', hr.name,
+          'phoneNumber', hr.phone_number,
+          'birthDate', hr.birth_date,
+          'relationship', hr.relationship
+        )
+      END AS head,
+      COALESCE(
+        json_agg(
+          json_build_object(
+            'id', r.id,
+            'householdId', r.household_id,
+            'name', r.name,
+            'phoneNumber', r.phone_number,
+            'birthDate', r.birth_date,
+            'relationship', r.relationship
+          ) ORDER BY r.id
+        ) FILTER (WHERE r.id IS NOT NULL),
+        '[]'
+      ) AS residents
+    FROM households h
+    LEFT JOIN residents hr ON hr.id = h.head_id
+    LEFT JOIN residents r ON r.household_id = h.id
+    WHERE h.id = ${id}
+    GROUP BY h.id, hr.id;
+  `;
 
+  const household = result[0];
+  if (!household) return Err("Không tìm thấy hộ gia đình!");
+  console.log(household);
+
+  return Ok(household);
+}
 /** Types used by both client and server */
 export interface ResidentView {
   id: string;

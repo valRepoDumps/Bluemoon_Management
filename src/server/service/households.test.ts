@@ -228,11 +228,16 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
   });
 
   it.each([
-    { label: "blank apartment number", data: { number: "   " } }, //9
-    { label: "apartment number over 50 characters", data: { number: "1".repeat(51) } }, //10
-    { label: "blank head name", data: { headName: "" } }, //11
-    { label: "head name over 255 characters", data: { headName: "a".repeat(256) } }, //12
-    { label: "missing birth date", data: { headBirthDate: "" } }, //13
+    { label: "blank apartment number", data: { number: "   " } },
+    //9
+    { label: "apartment number over 50 characters", data: { number: "1".repeat(51) } },
+    //10
+    { label: "blank head name", data: { headName: "" } },
+    //11
+    { label: "head name over 255 characters", data: { headName: "a".repeat(256) } },
+    //12
+    { label: "missing birth date", data: { headBirthDate: "" } },
+    //13
   ])("rejects $label", async ({ data }) => {
     await expectRejected(input(data), "Vui lòng nhập số căn hộ, tên chủ hộ và ngày sinh hợp lệ.");
   });

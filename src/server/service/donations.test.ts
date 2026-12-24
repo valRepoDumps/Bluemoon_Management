@@ -38,6 +38,7 @@ const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
 
 describe("donation campaign input validation", () => {
   it("TC01: rejects an empty campaign name", () => {
+    //63
     expect(
       validateDonationCampaignInput({
         name: "",
@@ -47,6 +48,7 @@ describe("donation campaign input validation", () => {
   });
 
   it("TC02: accepts a valid name and valid dates", () => {
+    //64
     expect(
       validateDonationCampaignInput({
         name: "  Security Cameras  ",
@@ -64,6 +66,7 @@ describe("donation campaign input validation", () => {
   });
 
   it("TC03: rejects an end date before the start date", () => {
+    //65
     expect(
       validateDonationCampaignInput({
         name: "Security Cameras",
@@ -74,6 +77,7 @@ describe("donation campaign input validation", () => {
   });
 
   it("TC04: rejects a missing start date", () => {
+    //66
     expect(
       validateDonationCampaignInput({
         name: "Security Cameras",
@@ -83,6 +87,7 @@ describe("donation campaign input validation", () => {
   });
 
   it("TC05: accepts a campaign with no end date", () => {
+    //67
     expect(
       validateDonationCampaignInput({
         name: "Security Cameras",
@@ -100,6 +105,7 @@ describe("donation campaign input validation", () => {
   });
 
   it("TC06: rejects invalid date values", () => {
+    //68
     expect(
       validateDonationCampaignInput({
         name: "Security Cameras",
@@ -116,6 +122,7 @@ describe("donation campaign input validation", () => {
   });
 
   it("rejects whitespace-only and overlong campaign names", () => {
+    //69
     expect(
       validateDonationCampaignInput({
         name: "  ",
@@ -131,6 +138,7 @@ describe("donation campaign input validation", () => {
   });
 
   it("rejects malformed input objects", () => {
+    //70
     expect(validateDonationCampaignInput(null).ok).toBe(false);
   });
 });
@@ -276,6 +284,7 @@ describe.skipIf(!url)("donation campaign service (PostgreSQL integration)", () =
   });
 
   it("creates and lists a campaign, allowing an open-ended end date", async () => {
+    //71
     const created = await createDonationForRequest(
       sql,
       buildRequest(),
@@ -297,6 +306,7 @@ describe.skipIf(!url)("donation campaign service (PostgreSQL integration)", () =
   });
 
   it("allows ADMIN, MANAGER, and STAFF to create and delete campaigns", async () => {
+    //72
     const authorizedUsers = [
       { role: "STAFF", token: staffToken },
       { role: "MANAGER", token: managerToken },
@@ -332,6 +342,7 @@ describe.skipIf(!url)("donation campaign service (PostgreSQL integration)", () =
   });
 
   it("rejects unauthenticated, unauthorized, and cross-origin creation", async () => {
+    //73
     expect(
       await createDonationForRequest(sql, buildRequest({ token: null }), validInput()),
     ).toMatchObject({ ok: false });
@@ -353,6 +364,7 @@ describe.skipIf(!url)("donation campaign service (PostgreSQL integration)", () =
   });
 
   it("rejects invalid names and date ranges", async () => {
+    //74
     const invalidInputs = [
       validInput({ name: "  " }),
       validInput({ name: "x".repeat(256) }),
@@ -369,6 +381,7 @@ describe.skipIf(!url)("donation campaign service (PostgreSQL integration)", () =
   });
 
   it("requires authentication to list campaigns", async () => {
+    //75
     expect(await getDonationsForRequest(sql, buildRequest({ token: null }))).toEqual({
       ok: false,
       error: "Unauthenticated",
@@ -376,6 +389,7 @@ describe.skipIf(!url)("donation campaign service (PostgreSQL integration)", () =
   });
 
   it("deletes a campaign when it has no linked contribution records", async () => {
+    //76
     const donationId = generateUUID();
     const otherDonationId = generateUUID();
     await insertOne(sql, Tables.donations, {
@@ -399,6 +413,7 @@ describe.skipIf(!url)("donation campaign service (PostgreSQL integration)", () =
   });
 
   it("preserves campaigns that have linked contribution records", async () => {
+    //77
     const donationId = generateUUID();
     await insertOne(sql, Tables.donations, {
       id: donationId,
@@ -426,6 +441,7 @@ describe.skipIf(!url)("donation campaign service (PostgreSQL integration)", () =
   });
 
   it("rejects unauthenticated, unauthorized, and cross-origin deletion", async () => {
+    //78
     const donationId = generateUUID();
     await insertOne(sql, Tables.donations, {
       id: donationId,

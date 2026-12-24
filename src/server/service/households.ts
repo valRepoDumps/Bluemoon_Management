@@ -1,3 +1,4 @@
+import console from "node:console";
 import {
   deleteById,
   getMany,
@@ -27,11 +28,15 @@ export async function deleteHouseholdForRequest(
   ) {
     return Err("Bạn không có quyền thêm hộ gia đình.");
   }
-
-  const ok = await deleteById(sql, "households", input);
-  if (ok) {
-    return Ok();
-  } else {
+  try {
+    const ok = await deleteById(sql, "households", input);
+    if (ok) {
+      return Ok();
+    } else {
+      return Err("Xóa hộ gia đình thất bại");
+    }
+  } catch (error) {
+    console.error("deleteHousehold failed:", error);
     return Err("Xóa hộ gia đình thất bại");
   }
 }

@@ -46,6 +46,9 @@ export default function Nav() {
               <li class={`border-b-2 ${active("/dashboard/reports")} mx-1.5 sm:mx-6`}>
                 <A href="/dashboard/reports">Báo cáo</A>
               </li>
+              <li class={`border-b-2 ${active("/accounts")} mx-1.5 sm:mx-6`}>
+                <A href="/accounts">Quản lý tài khoản</A>
+              </li>
             </Show>
           </Suspense>
         </ul>

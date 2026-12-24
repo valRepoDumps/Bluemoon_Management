@@ -10,9 +10,11 @@ import {
   type QuarterFilter,
   type StatusFilter,
 } from "~/lib/fee-filters";
-import { createFeeAction, getFeesQuery } from "~/lib/fees";
+import { createFeeAction, deleteFeeAction, getFeesQuery } from "~/lib/fees";
 import { getHouseholdsQuery } from "~/lib/households";
+import type { FeeView } from "~/server/service/fees";
 import { FeeStatus } from "~/types/Payments";
+import { UserRole } from "~/types/User";
 
 const emptyForm = { householdId: "", feeName: "", amountDue: "", dueDate: "" };
 type FormKey = keyof typeof emptyForm;
@@ -65,9 +67,11 @@ export default function FeeManagementPage() {
   const fees = createAsync(() => getFeesQuery());
   const households = createAsync(() => getHouseholdsQuery());
   const submitFee = useAction(createFeeAction);
+  const submitDeletion = useAction(deleteFeeAction);
 
   const [form, setForm] = createStore({ ...emptyForm });
   const [creating, setCreating] = createSignal(false);
+  const [deletingId, setDeletingId] = createSignal<FeeView["id"] | null>(null);
   const [showForm, setShowForm] = createSignal(false);
   const [error, setError] = createSignal("");
   const [notice, setNotice] = createSignal("");
@@ -115,6 +119,11 @@ export default function FeeManagementPage() {
     return result?.ok ? result.data : [];
   };
 
+  const canDelete = () => {
+    const role = user()?.role;
+    return role === UserRole.ADMIN || role === UserRole.MANAGER || role === UserRole.STAFF;
+  };
+
   const refreshFees = async () => {
     setError("");
     try {
@@ -141,6 +150,27 @@ export default function FeeManagementPage() {
       setError(errorMessage(err, "Đã xảy ra lỗi khi thêm khoản phí."));
     } finally {
       setCreating(false);
+    }
+  };
+
+  const deleteFee = async (fee: FeeView) => {
+    const confirmed = window.confirm(
+      `Bạn có chắc muốn xóa khoản phí "${fee.feeName}" của phòng ${fee.householdNumber}?`,
+    );
+    if (!confirmed || deletingId()) return;
+
+    setDeletingId(fee.id);
+    setError("");
+    setNotice("");
+    try {
+      const result = await submitDeletion({ feeId: fee.id });
+      if (!result.ok) throw new Error(result.error);
+      setNotice(`Đã xóa khoản phí "${fee.feeName}".`);
+      await refreshFees();
+    } catch (err) {
+      setError(errorMessage(err, "Đã xảy ra lỗi khi xóa khoản phí."));
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -419,26 +449,43 @@ export default function FeeManagementPage() {
                                       </span>
                                     </td>
                                     <td class="whitespace-nowrap px-4 py-3 text-center">
-                                      <a
-                                        type="button"
-                                        href={"/dashboard/fees/" + fee.id}
-                                        title="Mở"
-                                        aria-label="Mở"
-                                        class="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-indigo-50 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                                      >
-                                        <svg
-                                          xmlns="http://www.w3.org/2000/svg"
-                                          viewBox="0 0 16 16"
-                                          fill="currentColor"
-                                          class="size-4"
+                                      <div class="flex items-center justify-center gap-2">
+                                        <a
+                                          type="button"
+                                          href={"/dashboard/fees/" + fee.id}
+                                          title="Mở"
+                                          aria-label="Mở"
+                                          class="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-indigo-50 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                                         >
-                                          <path
-                                            fill-rule="evenodd"
-                                            d="M2 8a.75.75 0 0 1 .75-.75h8.69L8.22 4.03a.75.75 0 0 1 1.06-1.06l4.5 4.5a.75.75 0 0 1 0 1.06l-4.5 4.5a.75.75 0 0 1-1.06-1.06l3.22-3.22H2.75A.75.75 0 0 1 2 8Z"
-                                            clip-rule="evenodd"
-                                          />
-                                        </svg>
-                                      </a>
+                                          <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            viewBox="0 0 16 16"
+                                            fill="currentColor"
+                                            class="size-4"
+                                          >
+                                            <path
+                                              fill-rule="evenodd"
+                                              d="M2 8a.75.75 0 0 1 .75-.75h8.69L8.22 4.03a.75.75 0 0 1 1.06-1.06l4.5 4.5a.75.75 0 0 1 0 1.06l-4.5 4.5a.75.75 0 0 1-1.06-1.06l3.22-3.22H2.75A.75.75 0 0 1 2 8Z"
+                                              clip-rule="evenodd"
+                                            />
+                                          </svg>
+                                        </a>
+                                        <Show when={canDelete()}>
+                                          <button
+                                            type="button"
+                                            disabled={deletingId() !== null || fee.paidAmount > 0}
+                                            title={
+                                              fee.paidAmount > 0
+                                                ? "Khoản phí đã có thanh toán, không thể xóa"
+                                                : "Xóa"
+                                            }
+                                            onClick={() => deleteFee(fee)}
+                                            class="rounded border border-red-200 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                                          >
+                                            {deletingId() === fee.id ? "Đang xóa..." : "Xóa"}
+                                          </button>
+                                        </Show>
+                                      </div>
                                     </td>
                                   </tr>
                                 );

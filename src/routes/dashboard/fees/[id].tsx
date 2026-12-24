@@ -3,7 +3,14 @@ import { createSignal, For, Show } from "solid-js";
 import { createStore } from "solid-js/store";
 import { requireUserQuery } from "~/lib/auth";
 import { getRemainingAmount } from "~/lib/fee-filters";
-import { createFeePaymentAction, getFeePaymentsQuery, getFeesQuery } from "~/lib/fees";
+import {
+  createFeePaymentAction,
+  deleteFeePaymentAction,
+  getFeePaymentsQuery,
+  getFeesQuery,
+} from "~/lib/fees";
+import type { FeePayment } from "~/types/Payments";
+import { UserRole } from "~/types/User";
 
 const inputClass =
   "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
@@ -24,9 +31,11 @@ export default function RecordPaymentPage() {
   const fees = createAsync(() => getFeesQuery());
   const payments = createAsync(() => getFeePaymentsQuery(params.id!));
   const submitPayment = useAction(createFeePaymentAction);
+  const submitDeletion = useAction(deleteFeePaymentAction);
 
   const [form, setForm] = createStore(emptyForm());
   const [saving, setSaving] = createSignal(false);
+  const [deletingId, setDeletingId] = createSignal<FeePayment["id"] | null>(null);
   const [error, setError] = createSignal("");
   const [notice, setNotice] = createSignal("");
 
@@ -47,6 +56,32 @@ export default function RecordPaymentPage() {
     const result = payments();
     if (!result) return "Đang tải lịch sử...";
     return result.ok ? "Chưa có lần thanh toán nào." : result.error;
+  };
+
+  const canDelete = () => {
+    const role = user()?.role;
+    return role === UserRole.ADMIN || role === UserRole.MANAGER || role === UserRole.STAFF;
+  };
+
+  const deletePayment = async (payment: FeePayment) => {
+    const confirmed = window.confirm(
+      `Bạn có chắc muốn xóa lần thanh toán ${formatCurrency(payment.amount)}?`,
+    );
+    if (!confirmed || deletingId()) return;
+
+    setDeletingId(payment.id);
+    setError("");
+    setNotice("");
+    try {
+      const result = await submitDeletion({ paymentId: payment.id });
+      if (!result.ok) throw new Error(result.error);
+      setNotice("Đã xóa lần thanh toán.");
+      await revalidate([getFeesQuery.key, getFeePaymentsQuery.key]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Đã xảy ra lỗi khi xóa thanh toán.");
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const save = async (event: SubmitEvent) => {
@@ -213,6 +248,9 @@ export default function RecordPaymentPage() {
                             <th class="px-4 py-3">Mã phiếu</th>
                             <th class="px-4 py-3">Ngày</th>
                             <th class="px-4 py-3 text-right">Số tiền</th>
+                            <Show when={canDelete()}>
+                              <th class="px-4 py-3 text-center">Hành động</th>
+                            </Show>
                           </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -226,6 +264,18 @@ export default function RecordPaymentPage() {
                                 <td class="whitespace-nowrap px-4 py-3 text-right font-medium text-slate-900">
                                   {formatCurrency(p.amount)}
                                 </td>
+                                <Show when={canDelete()}>
+                                  <td class="whitespace-nowrap px-4 py-3 text-center">
+                                    <button
+                                      type="button"
+                                      disabled={deletingId() !== null}
+                                      onClick={() => deletePayment(p)}
+                                      class="rounded border border-red-200 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                                    >
+                                      {deletingId() === p.id ? "Đang xóa..." : "Xóa"}
+                                    </button>
+                                  </td>
+                                </Show>
                               </tr>
                             )}
                           </For>

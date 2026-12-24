@@ -4,13 +4,15 @@ import { getDb } from "~/server/database/common/DatabaseFetch";
 import {
   createFeeForRequest,
   createFeePayment,
+  deleteFeeForRequest,
+  deleteFeePaymentForRequest,
   getFeePayments,
   getFeesForRequest,
   NewFeePaymentDTO,
   type FeeView,
   type NewFee,
 } from "~/server/service/fees";
-import { FeeID } from "~/types/Ids";
+import { FeeID, PaymentID } from "~/types/Ids";
 import { FeePayment } from "~/types/Payments";
 import { Err, type Result } from "~/utils/result";
 
@@ -41,3 +43,20 @@ export const createFeePaymentAction = action(async (payment: NewFeePaymentDTO): 
   if (!event) return Err("No request event");
   return createFeePayment(getDb(), event.request, payment);
 }, "createFeePayment");
+
+export const deleteFeeAction = action(async (input: { feeId: FeeID }): Promise<Result> => {
+  "use server";
+  const event = getRequestEvent();
+  if (!event) return Err("No request event");
+  return deleteFeeForRequest(getDb(), event.request, input);
+}, "deleteFee");
+
+export const deleteFeePaymentAction = action(
+  async (input: { paymentId: PaymentID }): Promise<Result> => {
+    "use server";
+    const event = getRequestEvent();
+    if (!event) return Err("No request event");
+    return deleteFeePaymentForRequest(getDb(), event.request, input);
+  },
+  "deleteFeePayment",
+);

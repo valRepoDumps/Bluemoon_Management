@@ -1,7 +1,14 @@
-import { getMany, getOne, insertOne, type Tx } from "~/server/database/common/DatabaseFetch";
+import {
+  deleteById,
+  getMany,
+  getOne,
+  insertOne,
+  withTransaction,
+  type Tx,
+} from "~/server/database/common/DatabaseFetch";
 import { Tables } from "~/server/database/common/Schema";
 import { getSessionUser, isSameOriginRequest } from "~/server/service/auth";
-import type { FeeID, HouseHoldID } from "~/types/Ids";
+import type { FeeID, HouseHoldID, PaymentID } from "~/types/Ids";
 import { FeePayment, FeeStatus } from "~/types/Payments";
 import { UserRole } from "~/types/User";
 import { generateUUID, isUUID } from "~/types/UUID";
@@ -216,5 +223,75 @@ export async function createFeePayment(
   } catch (error) {
     console.error("Create fee payments error:", error);
     return Err("Không thể tạo thanh toán. Vui lòng thử lại.");
+  }
+}
+
+/**
+ * Deletes a fee. A fee with any payment (partial or full) cannot be deleted:
+ * all of its payments have to be deleted first.
+ */
+export async function deleteFeeForRequest(
+  sql: Tx,
+  request: Request,
+  input: { feeId: FeeID },
+): Promise<Result> {
+  if (!isSameOriginRequest(request)) return Err("Yêu cầu không hợp lệ.");
+
+  const session = await getSessionUser(sql, request);
+  if (!session) {
+    return Err("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+  }
+  if (!ALLOWED_ROLES.includes(session.user.role)) {
+    return Err("Bạn không có quyền xóa khoản phí.");
+  }
+
+  const feeId = String(input.feeId ?? "").trim();
+  if (!isUUID(feeId)) return Err("Khoản phí không hợp lệ.");
+
+  try {
+    return await withTransaction(sql, async (tx): Promise<Result> => {
+      // Lock the fee so no payment can be added between the check and the delete.
+      const fee = await getOne(tx, "fees", { id: feeId as FeeID }, { forUpdate: true });
+      if (!fee) return Err("Khoản phí không tồn tại.");
+
+      const payment = await getOne(tx, "payments", { feeId: feeId as FeeID });
+      if (payment) {
+        return Err("Khoản phí đã có thanh toán. Hãy xóa hết các lần thanh toán trước.");
+      }
+
+      await deleteById(tx, "fees", feeId as FeeID);
+      return Ok();
+    });
+  } catch (error) {
+    console.error("Delete fee error:", error);
+    return Err("Không thể xóa khoản phí. Vui lòng thử lại.");
+  }
+}
+
+/** Deletes a single payment record. The fee's paid amount and status are recomputed on read. */
+export async function deleteFeePaymentForRequest(
+  sql: Tx,
+  request: Request,
+  input: { paymentId: PaymentID },
+): Promise<Result> {
+  if (!isSameOriginRequest(request)) return Err("Yêu cầu không hợp lệ.");
+
+  const session = await getSessionUser(sql, request);
+  if (!session) {
+    return Err("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+  }
+  if (!ALLOWED_ROLES.includes(session.user.role)) {
+    return Err("Bạn không có quyền xóa thanh toán.");
+  }
+
+  const paymentId = String(input.paymentId ?? "").trim();
+  if (!isUUID(paymentId)) return Err("Thanh toán không hợp lệ.");
+
+  try {
+    const deleted = await deleteById(sql, "payments", paymentId as PaymentID);
+    return deleted ? Ok() : Err("Thanh toán không tồn tại.");
+  } catch (error) {
+    console.error("Delete fee payment error:", error);
+    return Err("Không thể xóa thanh toán. Vui lòng thử lại.");
   }
 }

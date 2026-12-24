@@ -1,16 +1,45 @@
-### DATABASE
+## 1. Yêu cầu
 
-Tạo file .env ở trong folder "Bluemoon_Management", với dữ liệu sau:
-`
-DATABASE_USER="postgres"
-DATABASE_PASSWORD="postgres"
-DATABASE_NAME="postgres"
-DATABASE_HOST="localhost"
-DATABASE_PORT=54322
+- Node.js 24 hoặc cao hơn (`node -v`)
+- pnpm (`npm install -g pnpm`)
+- Docker và Docker Compose
+- Git
 
-        #Standard PostgreSQL connection URL interpolation
-        DATABASE_URL=`postgresql://${DATABASE_USER}:${DATABASE_PASSWORD}@${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}`
-    `
+## 2. Setup
 
-Chạy `db:start` để init database trên docker desktop.
-Truy cập vào `http://localhost:3000/api/seed` để seed database.
+```bash
+git clone <https://github.com/valRepoDumps/Bluemoon_Management>
+cd <folder>
+pnpm install --frozen-lockfile
+cp .env.example .env    # điền environment mới nếu chạy production
+pnpm db:start           # bật database
+```
+
+## 3. Chạy local
+
+```bash
+pnpm dev
+```
+
+## 4. Chạy production
+
+```bash
+pnpm build
+node --env-file=.env .output/server/index.mjs
+```
+
+## 5. Database commands
+
+| Command           | What it does            |
+| ----------------- | ----------------------- |
+| `pnpm db:start`   | Bật database            |
+| `pnpm db:stop`    | Dừng database           |
+| `pnpm db:restart` | Tắt và bật lại database |
+| `pnpm db:delete`  | **Xóa hết dữ liệu**     |
+
+## 6. Lỗi có thể gặp
+
+| Problem                    | Fix                                           |
+| -------------------------- | --------------------------------------------- |
+| Port already in use        | Đổi port trong .env                           |
+| Cannot connect to database | Kiểm tra `DATABASE_URL` và database đang chạy |

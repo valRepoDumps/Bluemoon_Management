@@ -23,6 +23,7 @@ const makeFee = (overrides: Partial<FeeView> = {}): FeeView => ({
 
 describe("getRemainingAmount", () => {
   it("computes remaining amount for unpaid, partial, overdue, and paid fees", () => {
+    //53
     expect(getRemainingAmount(makeFee({ amountDue: 850000, paidAmount: 0 }))).toBe(850000);
     expect(getRemainingAmount(makeFee({ amountDue: 850000, paidAmount: 500000 }))).toBe(350000);
     expect(getRemainingAmount(makeFee({ amountDue: 850000, paidAmount: 850000 }))).toBe(0);
@@ -32,6 +33,7 @@ describe("getRemainingAmount", () => {
 
 describe("getQuarterFromDate", () => {
   it("maps months to Q1-Q4", () => {
+    //54
     expect(getQuarterFromDate("2026-01-15")).toBe(Quarter.Q1);
     expect(getQuarterFromDate("2026-03-31")).toBe(Quarter.Q1);
     expect(getQuarterFromDate("2026-04-01")).toBe(Quarter.Q2);
@@ -43,6 +45,7 @@ describe("getQuarterFromDate", () => {
   });
 
   it("returns null for invalid dates", () => {
+    //55
     expect(getQuarterFromDate("")).toBeNull();
     expect(getQuarterFromDate("invalid")).toBeNull();
   });
@@ -50,6 +53,7 @@ describe("getQuarterFromDate", () => {
 
 describe("getAvailableYears", () => {
   it("returns unique years sorted descending", () => {
+    //56
     const fees = [
       makeFee({ dueDate: "2025-12-31" }),
       makeFee({ dueDate: "2026-03-15" }),
@@ -105,11 +109,13 @@ describe("filterFees", () => {
   ];
 
   it("returns all fees when all filters are ALL", () => {
+    //57
     const result = filterFees(sampleFees, { quarter: "ALL", year: "ALL", status: "ALL" });
     expect(result).toHaveLength(5);
   });
 
   it("filters by quarter", () => {
+    //58
     expect(filterFees(sampleFees, { quarter: Quarter.Q1, year: "ALL", status: "ALL" })).toHaveLength(1);
     expect(filterFees(sampleFees, { quarter: Quarter.Q2, year: "ALL", status: "ALL" })).toHaveLength(1);
     expect(filterFees(sampleFees, { quarter: Quarter.Q3, year: "ALL", status: "ALL" })).toHaveLength(1);
@@ -117,17 +123,20 @@ describe("filterFees", () => {
   });
 
   it("filters by year", () => {
+    //59
     expect(filterFees(sampleFees, { quarter: "ALL", year: "2025", status: "ALL" })).toHaveLength(1);
     expect(filterFees(sampleFees, { quarter: "ALL", year: "2026", status: "ALL" })).toHaveLength(4);
   });
 
   it("filters by PAID status", () => {
+    //60
     const result = filterFees(sampleFees, { quarter: "ALL", year: "ALL", status: "PAID" });
     expect(result).toHaveLength(2);
     expect(result.every((f) => f.status === FeeStatus.PAID)).toBe(true);
   });
 
   it("filters by UNPAID_GROUP status (includes UNPAID, PARTIAL, OVERDUE)", () => {
+    //61
     const result = filterFees(sampleFees, { quarter: "ALL", year: "ALL", status: "UNPAID_GROUP" });
     expect(result).toHaveLength(3);
     expect(result.map((f) => f.status)).toEqual([
@@ -138,6 +147,7 @@ describe("filterFees", () => {
   });
 
   it("combines quarter, year, and status filters", () => {
+    //62
     const result = filterFees(sampleFees, { quarter: Quarter.Q4, year: "2026", status: "UNPAID_GROUP" });
     expect(result).toHaveLength(1);
     expect(result[0]?.feeName).toBe("Phí Q4 chưa đóng");

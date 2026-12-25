@@ -6,10 +6,11 @@ import {
   deleteHouseholdForRequest,
   getHouseholdForRequest,
   getHouseholdsForRequest,
+  setHeadOfHouseholdForRequest,
   type HouseholdView,
   type NewHousehold,
 } from "~/server/service/households";
-import { HouseHoldID } from "~/types/Ids";
+import { HouseHoldID, ResidentID } from "~/types/Ids";
 import { Err, Result } from "~/utils/result";
 
 export const getHouseholdsQuery = query(async (): Promise<Result<HouseholdView[]>> => {
@@ -39,3 +40,13 @@ export const deleteHouseholdAction = action(async (input: HouseHoldID): Promise<
   if (!event) return Err("No request event");
   return deleteHouseholdForRequest(getDb(), event.request, input);
 }, "deleteHousehold");
+
+export const setHeadOfHouseholdAction = action(
+  async (id: ResidentID, newHead: ResidentID): Promise<Result> => {
+    "use server";
+    const event = getRequestEvent();
+    if (!event) return Err("No request event");
+    return setHeadOfHouseholdForRequest(getDb(), event.request, id, newHead);
+  },
+  "setHead",
+);

@@ -5,17 +5,69 @@ import {
   getOne,
   insertOne,
   Tx,
+  updateMany,
+  updateOne,
   withTransaction,
 } from "~/server/database/common/DatabaseFetch";
 import { Tables } from "~/server/database/common/Schema";
 import { getSessionUser, isSameOriginRequest } from "~/server/service/auth";
 import { HouseholdStatus } from "~/types/Household";
-import { HouseHoldID } from "~/types/Ids";
+import { HouseHoldID, ResidentID } from "~/types/Ids";
 import { UserRole } from "~/types/User";
 import { generateUUID } from "~/types/UUID";
 import { Err, Ok, Result } from "~/utils/result";
 import { isPositiveInteger, isValidPhoneNumber } from "~/utils/stringValidation";
 import { isFutureDate, isValidDate, toDate } from "~/utils/time";
+export async function setHeadOfHouseholdForRequest(
+  sql: Tx,
+  request: Request,
+  householdId: HouseHoldID,
+  newHead: ResidentID,
+): Promise<Result> {
+  if (!isSameOriginRequest(request)) return Err("Yêu cầu không hợp lệ.");
+  const session = await getSessionUser(sql, request);
+  if (!session) return Err("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+  const allowed: string[] = [UserRole.ADMIN, UserRole.MANAGER, UserRole.STAFF];
+  if (!allowed.includes(session.user.role)) return Err("Bạn không có quyền đổi chủ hộ.");
+
+  try {
+    return await withTransaction<Result>(sql, async (tx) => {
+      const household = await getOne(
+        tx,
+        Tables.households,
+        { id: householdId },
+        { forUpdate: true },
+      );
+      if (!household) return Err("Không tìm thấy hộ gia đình.");
+
+      const count = await updateMany(
+        tx,
+        Tables.residents,
+        { id: newHead, householdId },
+        {
+          relationship: "Chủ hộ",
+        },
+      );
+      if (!count) return Err("Không tìm thấy cư dân.");
+
+      if (household.headId && household.headId !== newHead) {
+        await updateMany(
+          tx,
+          Tables.residents,
+          { id: household.headId, householdId },
+          {
+            relationship: "Khác",
+          },
+        );
+      }
+      await updateOne(tx, Tables.households, { id: householdId }, { headId: newHead });
+      return Ok();
+    });
+  } catch (error) {
+    console.error("setHeadOfHousehold failed:", error);
+    return Err("Đặt chủ hộ gia đình thất bại");
+  }
+}
 export async function deleteHouseholdForRequest(
   sql: Tx,
   request: Request,
@@ -26,7 +78,7 @@ export async function deleteHouseholdForRequest(
   if (
     !([UserRole.ADMIN, UserRole.MANAGER, UserRole.STAFF] as string[]).includes(session.user.role)
   ) {
-    return Err("Bạn không có quyền thêm hộ gia đình.");
+    return Err("Bạn không có quyền xóa hộ gia đình.");
   }
   try {
     const ok = await deleteById(sql, "households", input);

@@ -1,7 +1,12 @@
 import { A, createAsync, useAction, useNavigate, useParams } from "@solidjs/router";
 import { createSignal, For, Show } from "solid-js";
-import { deleteHouseholdAction, getHouseholdQuery } from "~/lib/households";
+import {
+  deleteHouseholdAction,
+  getHouseholdQuery,
+  setHeadOfHouseholdAction,
+} from "~/lib/households";
 import { addResidentAction, removeResidentAction, updateResidentAction } from "~/lib/residents";
+import { ResidentID } from "~/types/Ids";
 import { getFormattedDate, getToday } from "~/utils/time";
 
 const inputClass = "w-full rounded-lg border border-slate-300 px-3 py-2";
@@ -14,6 +19,7 @@ export default function HouseholdDetailPage() {
   const removeResident = useAction(removeResidentAction);
   const updateResident = useAction(updateResidentAction);
   const deleteHousehold = useAction(deleteHouseholdAction);
+  const setHeadOfHousehold = useAction(setHeadOfHouseholdAction);
 
   const [editing, setEditing] = createSignal<{ id: string; relationship: string } | null>(null);
   const isHead = () => editing()?.id === household()?.head?.id;
@@ -98,6 +104,12 @@ export default function HouseholdDetailPage() {
     const ok = await run(() => deleteHousehold(params.id!));
     if (ok) navigate("/dashboard/households", { replace: true });
   };
+
+  const handleSetHead = (id: ResidentID, name: string) => {
+    if (!confirm(`Đặt ${name} làm chủ hộ?`)) return;
+    cancelEdit();
+    void run(() => setHeadOfHousehold(params.id!, id));
+  };
   return (
     <main class="mx-auto max-w-3xl space-y-6 p-6">
       <A href="/dashboard/households" class="text-sm text-indigo-600 hover:underline">
@@ -156,12 +168,20 @@ export default function HouseholdDetailPage() {
                       <button
                         type="button"
                         disabled={busy()}
-                        onClick={() => handleRemove(r.id, r.name)}
-                        class="text-sm text-red-600 hover:underline disabled:opacity-50"
+                        onClick={() => handleSetHead(r.id, r.name)}
+                        class="text-sm text-indigo-600 hover:underline disabled:opacity-50"
                       >
-                        Xóa
+                        Đặt làm chủ hộ
                       </button>
                     </Show>
+                    <button
+                      type="button"
+                      disabled={busy()}
+                      onClick={() => handleRemove(r.id, r.name)}
+                      class="text-sm text-red-600 hover:underline disabled:opacity-50"
+                    >
+                      Xóa
+                    </button>
                   </li>
                 )}
               </For>

@@ -2,14 +2,10 @@ import { A, createAsync, revalidate, useAction } from "@solidjs/router";
 import { createEffect, createMemo, createSignal, For, type JSX, Show, splitProps } from "solid-js";
 import { createStore, unwrap } from "solid-js/store";
 import { requireUserQuery } from "~/lib/auth";
-import {
-  filterFees,
-  getAvailableYears,
-  getRemainingAmount,
-  Quarter,
-  type QuarterFilter,
-  type StatusFilter,
-} from "~/lib/fee-filters";
+
+import { Quarter } from "~/utils/time";
+import type { QuarterFilter, StatusFilter } from "~/server/service/fees";
+import { filterFees, getAvailableYears, getRemainingAmount } from "~/server/service/fees";
 import { createFeeAction, getFeesQuery } from "~/lib/fees";
 import { getHouseholdsQuery } from "~/lib/households";
 import { FeeStatus } from "~/types/Payments";

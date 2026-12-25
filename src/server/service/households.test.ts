@@ -248,6 +248,7 @@ describe.skipIf(!url)("household service (PostgreSQL integration)", () => {
   });
 
   it.each(["2020-02-30", "not-a-date", "2099-01-01"])(
+    //15, 16, 17
     "rejects birth date %s",
     async (headBirthDate) => {
       await expectRejected(input({ headBirthDate }), "Ngày sinh không hợp lệ.");

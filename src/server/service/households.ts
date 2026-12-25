@@ -1,4 +1,4 @@
-import console from "node:console";
+
 import {
   deleteById,
   getMany,
@@ -218,7 +218,6 @@ export async function getHouseholdForRequest(
 
   const household = result[0];
   if (!household) return Err("Không tìm thấy hộ gia đình!");
-  console.log(household);
 
   return Ok(household);
 }

@@ -1,4 +1,12 @@
-import { deleteMany, getOne, insertOne, Tx, updateMany, updateOne, withTransaction } from "~/server/database/common/DatabaseFetch";
+import {
+  deleteMany,
+  getOne,
+  insertOne,
+  Tx,
+  updateMany,
+  updateOne,
+  withTransaction,
+} from "~/server/database/common/DatabaseFetch";
 import { Tables } from "~/server/database/common/Schema";
 import { getSessionUser, isSameOriginRequest } from "~/server/service/auth";
 import { HouseholdStatus } from "~/types/Household";
@@ -11,7 +19,7 @@ import { isFutureDate, isValidDate } from "~/utils/time";
 
 const HEAD = "Chủ hộ";
 
-const ALLOWED_ROLES : string[] = [UserRole.ADMIN, UserRole.MANAGER, UserRole.STAFF];
+const ALLOWED_ROLES: string[] = [UserRole.ADMIN, UserRole.MANAGER, UserRole.STAFF];
 export interface ResidentInput {
   name: string;
   phoneNumber: string;
@@ -77,10 +85,15 @@ export async function addResidentForRequest(
       });
 
       if (!household.headId) {
-        await updateOne(tx, Tables.households, { id: householdId }, {
-          headId: residentId,
-          status: HouseholdStatus.ACTIVE,
-        });
+        await updateOne(
+          tx,
+          Tables.households,
+          { id: householdId },
+          {
+            headId: residentId,
+            status: HouseholdStatus.ACTIVE,
+          },
+        );
       }
       return Ok();
     });
@@ -109,15 +122,23 @@ export async function updateResidentForRequest(
       const household = await lockHousehold(tx, householdId);
       if (!household) return Err("Không tìm thấy cư dân.");
 
-      const count = await updateMany(tx, Tables.residents, { id: residentId, householdId }, {
-        name,
-        phoneNumber: phoneNumber || null,
-        birthDate,
-        // undefined = updateMany leaves the column unchanged
-        relationship: household.headId === residentId
-          ? HEAD
-          : relationship && relationship !== HEAD ? relationship : undefined,
-      });
+      const count = await updateMany(
+        tx,
+        Tables.residents,
+        { id: residentId, householdId },
+        {
+          name,
+          phoneNumber: phoneNumber || null,
+          birthDate,
+          // undefined = updateMany leaves the column unchanged
+          relationship:
+            household.headId === residentId
+              ? HEAD
+              : relationship && relationship !== HEAD
+                ? relationship
+                : undefined,
+        },
+      );
       return count ? Ok() : Err("Không tìm thấy cư dân.");
     });
   } catch (error) {
@@ -138,7 +159,6 @@ export async function removeResidentForRequest(
   try {
     return await withTransaction<Result>(sql, async (tx) => {
       const household = await lockHousehold(tx, householdId);
-      if (!household || household.headId === residentId) return Err("Không thể xóa cư dân này.");
 
       const count = await deleteMany(tx, Tables.residents, { id: residentId, householdId });
       return count ? Ok() : Err("Không thể xóa cư dân này.");

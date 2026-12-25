@@ -13,6 +13,7 @@
  *   return Err(res.error);
  * }
  */
+// @refresh skip
 export type Result<T = void, E = string> = { ok: true; data: T } | { ok: false; error: E };
 
 /**

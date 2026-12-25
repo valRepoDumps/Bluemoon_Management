@@ -35,6 +35,7 @@ Tài liệu mô tả các use case, luồng nghiệp vụ, quy tắc xác thực
 - Thêm hộ gia đình cùng cư dân chủ hộ.
 - Xem danh sách khoản phí, trạng thái thanh toán và bộ lọc.
 - Thêm khoản phí cho một hộ gia đình.
+- Quản lý đợt đóng góp, gồm xem danh sách, tạo và xóa đợt chưa có khoản đóng góp.
 
 Route `/register` chỉ hiển thị nội dung placeholder “Register page” và không phải chức năng đăng ký tài khoản đang hoạt động.
 
@@ -43,12 +44,13 @@ Route `/register` chỉ hiển thị nội dung placeholder “Register page” 
 | Actor | Vai trò trong hệ thống | Quyền được xác nhận |
 |---|---|---|
 | Người dùng chưa đăng nhập | Tài khoản truy cập trang đăng nhập | Đăng nhập |
-| `ADMIN` | Quản trị viên | Đăng nhập, đăng xuất, đổi mật khẩu, truy cập dashboard, xem/thêm hộ gia đình, xem/lọc/thêm khoản phí |
-| `MANAGER` | Quản lý | Đăng nhập, đăng xuất, đổi mật khẩu, truy cập dashboard, xem/thêm hộ gia đình, xem/lọc/thêm khoản phí |
-| `STAFF` | Nhân viên | Đăng nhập, đăng xuất, đổi mật khẩu, truy cập dashboard, xem/thêm hộ gia đình, xem/lọc/thêm khoản phí |
+| `ADMIN` | Quản trị viên | Đăng nhập, đăng xuất, đổi mật khẩu, truy cập dashboard, xem/thêm hộ gia đình, xem/lọc/thêm khoản phí, quản lý đợt đóng góp |
+| `MANAGER` | Quản lý | Đăng nhập, đăng xuất, đổi mật khẩu, truy cập dashboard, xem/thêm hộ gia đình, xem/lọc/thêm khoản phí, quản lý đợt đóng góp |
+| `STAFF` | Nhân viên | Đăng nhập, đăng xuất, đổi mật khẩu, truy cập dashboard, xem/thêm hộ gia đình, xem/lọc/thêm khoản phí, quản lý đợt đóng góp |
 
 Các use case xem dữ liệu chỉ yêu cầu một phiên đã đăng nhập hợp lệ. Việc thêm hộ gia đình hoặc khoản phí được giới hạn cho `ADMIN`, `MANAGER` và `STAFF`.
 Các use case UC-05 và UC-07 truy xuất dữ liệu sau khi xác thực phiên nhưng không kiểm tra riêng vai trò trong service; danh mục actor hiện hành vẫn là ba vai trò hợp lệ được khai báo bởi ứng dụng.
+Với UC-10, thao tác tạo hoặc xóa đợt được giới hạn cho `ADMIN`, `MANAGER` và `STAFF`; truy vấn danh sách chỉ yêu cầu phiên hợp lệ.
 
 ## 3. Phân rã use case
 
@@ -70,6 +72,7 @@ flowchart LR
     uc07["UC-07 Xem danh sách khoản phí"]
     uc08["UC-08 Lọc khoản phí"]
     uc09["UC-09 Thêm khoản phí"]
+    uc10["UC-10 Quản lý đợt đóng góp"]
 
     unauthenticated --> uc01
 
@@ -81,6 +84,7 @@ flowchart LR
     admin --> uc07
     admin --> uc08
     admin --> uc09
+    admin --> uc10
 
     manager --> uc02
     manager --> uc03
@@ -90,6 +94,7 @@ flowchart LR
     manager --> uc07
     manager --> uc08
     manager --> uc09
+    manager --> uc10
 
     staff --> uc02
     staff --> uc03
@@ -99,6 +104,7 @@ flowchart LR
     staff --> uc07
     staff --> uc08
     staff --> uc09
+    staff --> uc10
 
     uc07 --> uc08
 ```
@@ -116,6 +122,7 @@ flowchart LR
 | UC-07 | Xem danh sách khoản phí | `ADMIN`, `MANAGER`, `STAFF` | Đã lấy dữ liệu từ cơ sở dữ liệu |
 | UC-08 | Lọc khoản phí | `ADMIN`, `MANAGER`, `STAFF` | Đã triển khai trên giao diện |
 | UC-09 | Thêm khoản phí | `ADMIN`, `MANAGER`, `STAFF` | Đã triển khai |
+| UC-10 | Quản lý đợt đóng góp | `ADMIN`, `MANAGER`, `STAFF` | Đã triển khai; không xóa đợt đã có đóng góp |
 
 ## 4. Đặc tả use case
 
@@ -521,6 +528,52 @@ flowchart LR
 - Giá trị `amount_due` không vượt quá `2,147,483,647`.
 - `due_date` bắt buộc và phải là ngày hợp lệ theo `YYYY-MM-DD`; ứng dụng không bắt buộc hạn đóng phải ở tương lai.
 
+### UC-10: Quản lý đợt đóng góp
+
+- **Use Case ID:** UC-10
+- **Use Case Name:** Quản lý đợt đóng góp
+- **Actor:** `ADMIN`, `MANAGER`, `STAFF`
+- **Description:** Xem danh sách đợt đóng góp, tạo đợt mới hoặc xóa đợt chưa có khoản đóng góp được ghi nhận.
+- **Preconditions:** Phiên đăng nhập hợp lệ; người dùng truy cập `/dashboard/donations`.
+- **Trigger:** Người dùng mở danh sách đợt đóng góp hoặc chọn tạo/xóa một đợt.
+
+**Main Success Flow**
+
+1. Hệ thống xác thực phiên và hiển thị danh sách đợt đóng góp cùng số hộ, số giao dịch và tổng tiền đã góp.
+2. Người dùng có thể tìm/lọc danh sách theo tên, trạng thái hoặc khoảng ngày.
+3. Khi tạo, người dùng nhập tên, ngày bắt đầu và ngày kết thúc tùy chọn rồi gửi biểu mẫu.
+4. Hệ thống kiểm tra dữ liệu, tạo đợt đóng góp và làm mới danh sách.
+5. Khi xóa, người dùng chọn đợt chưa có khoản đóng góp và xác nhận; hệ thống xóa đợt rồi làm mới danh sách.
+
+**Alternative Flows**
+
+- **A1 — Chưa có đợt đóng góp:** Giao diện thông báo chưa có đợt và hướng dẫn tạo đợt đầu tiên.
+- **A2 — Tên hoặc ngày không hợp lệ:** Hệ thống từ chối tạo đợt và hiển thị lỗi phù hợp.
+- **A3 — Ngày kết thúc trước ngày bắt đầu:** Hệ thống từ chối tạo đợt.
+- **A4 — Người dùng hủy thao tác:** Dữ liệu không được tạo hoặc xóa.
+- **A5 — Đợt đã có khoản đóng góp:** Hệ thống không cho phép xóa đợt.
+
+**Exception Flows**
+
+- **E1 — Phiên hết hạn:** Hệ thống từ chối thao tác và yêu cầu đăng nhập lại.
+- **E2 — Vai trò không được phép hoặc yêu cầu không cùng origin:** Hệ thống từ chối thao tác và hiển thị thông báo lỗi.
+- **E3 — Lỗi cơ sở dữ liệu:** Hệ thống ghi log và hiển thị lỗi tạo/xóa đợt tương ứng.
+
+**Postconditions**
+
+- Danh sách đợt được hiển thị; nếu tạo thành công, đợt mới được lưu; nếu xóa thành công, đợt không còn trong danh sách.
+- Đợt có khoản đóng góp liên quan vẫn được giữ nguyên.
+
+**Business Rules / Validation Rules**
+
+- Tên đợt bắt buộc, tối đa 255 ký tự.
+- Ngày bắt đầu bắt buộc; ngày kết thúc là tùy chọn. Cả hai phải theo định dạng `YYYY-MM-DD` và là ngày hợp lệ; ngày kết thúc không được trước ngày bắt đầu.
+- Chỉ `ADMIN`, `MANAGER` và `STAFF` được tạo hoặc xóa đợt.
+- Chỉ xóa được đợt chưa có bản ghi đóng góp liên quan.
+- Tìm kiếm tên là so khớp một phần, không phân biệt chữ hoa/thường và dấu tiếng Việt.
+- “Sắp diễn ra” khi ngày bắt đầu sau ngày hiện tại; “Đã kết thúc” khi ngày kết thúc trước ngày hiện tại; các trường hợp còn lại là “Đang diễn ra”.
+- Lọc theo khoảng ngày giữ các đợt có thời gian diễn ra giao với khoảng đã chọn.
+
 ## 5. Mô tả cơ sở dữ liệu
 
 ### 5.1 Tổng quan
@@ -637,11 +690,10 @@ Giá trị `token` lưu trong cơ sở dữ liệu là chuỗi đã băm SHA-256
 - `/register` chỉ là placeholder; không có use case đăng ký tài khoản thực tế.
 - Dashboard sử dụng dữ liệu mock cho danh sách hộ gia đình, khoản phí chưa thanh toán, đợt đóng góp và báo cáo/thống kê.
 - Không có giao diện thêm, sửa hoặc xóa thanh toán.
-- Không có giao diện quản lý chiến dịch đóng góp hoặc ghi nhận đóng góp thực tế.
 - Không có use case sửa hoặc xóa hộ gia đình/cư dân.
 - Không có use case sửa hoặc xóa khoản phí.
 - Không có use case sửa hoặc xóa đóng góp.
-- Không có use case Delete nghiệp vụ nào được mô tả trong tài liệu này.
+- UC-10 chỉ cho phép xóa đợt đóng góp khi chưa có khoản đóng góp liên quan.
 
 ### 6.2 Danh mục cần xác nhận thủ công
 

@@ -1,4 +1,4 @@
-import console from "node:console";
+
 import {
   deleteById,
   getMany,
@@ -121,51 +121,56 @@ export async function getHouseholdsForRequest(
   sql: Tx,
   request: Request,
 ): Promise<Result<HouseholdView[]>> {
-  const session = await getSessionUser(sql, request);
-  if (!session) {
-    return Err("Unauthenticated");
-  }
-
-  const [households, residents] = await Promise.all([
-    getMany(sql, Tables.households),
-    getMany(sql, Tables.residents),
-  ]);
-
-  // Same ordering the old query had: households by number, residents by birth date then id.
-  households.sort((a, b) => a.number - b.number);
-  residents.sort((a, b) => a.birthDate.localeCompare(b.birthDate) || a.id.localeCompare(b.id));
-
-  const views = new Map<string, HouseholdView>();
-  for (const h of households) {
-    views.set(h.id, {
-      id: h.id,
-      number: String(h.number),
-      status: h.status,
-      head: null,
-      residents: [],
-    });
-  }
-
-  const headIds = new Map(households.map((h) => [h.id, h.headId]));
-  for (const r of residents) {
-    const view = views.get(r.householdId);
-    if (!view) continue;
-
-    const resident: ResidentView = {
-      id: r.id,
-      name: r.name?.trim() || "Chưa cập nhật tên",
-      phoneNumber: r.phoneNumber,
-      // DATE columns come back as ISO timestamps; keep only YYYY-MM-DD.
-      birthDate: toDate(r.birthDate),
-      relationship: r.relationship,
-    };
-    view.residents.push(resident);
-    if (headIds.get(r.householdId) === r.id) {
-      view.head = resident;
+  try{
+    const session = await getSessionUser(sql, request);
+    if (!session) {
+      return Err("Unauthenticated");
     }
-  }
 
-  return Ok(Array.from(views.values()));
+    const [households, residents] = await Promise.all([
+      getMany(sql, Tables.households),
+      getMany(sql, Tables.residents),
+    ]);
+
+    // Same ordering the old query had: households by number, residents by birth date then id.
+    households.sort((a, b) => a.number - b.number);
+    residents.sort((a, b) => a.birthDate.localeCompare(b.birthDate) || a.id.localeCompare(b.id));
+
+    const views = new Map<string, HouseholdView>();
+    for (const h of households) {
+      views.set(h.id, {
+        id: h.id,
+        number: String(h.number),
+        status: h.status,
+        head: null,
+        residents: [],
+      });
+    }
+
+    const headIds = new Map(households.map((h) => [h.id, h.headId]));
+    for (const r of residents) {
+      const view = views.get(r.householdId);
+      if (!view) continue;
+
+      const resident: ResidentView = {
+        id: r.id,
+        name: r.name?.trim() || "Chưa cập nhật tên",
+        phoneNumber: r.phoneNumber,
+        // DATE columns come back as ISO timestamps; keep only YYYY-MM-DD.
+        birthDate: toDate(r.birthDate),
+        relationship: r.relationship,
+      };
+      view.residents.push(resident);
+      if (headIds.get(r.householdId) === r.id) {
+        view.head = resident;
+      }
+    }
+
+    return Ok(Array.from(views.values()));
+  }catch (error) {
+    console.error("getHouseholds failed:", error);
+    return Err("Không thể tải danh sách hộ gia đình. Vui lòng thử lại.");
+  }
 }
 /**
  * Service function to fetch household for a given request with a given id.
@@ -218,7 +223,6 @@ export async function getHouseholdForRequest(
 
   const household = result[0];
   if (!household) return Err("Không tìm thấy hộ gia đình!");
-  console.log(household);
 
   return Ok(household);
 }

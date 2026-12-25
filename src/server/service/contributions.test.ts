@@ -1,6 +1,6 @@
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { getMany, insertOne } from "~/server/database/common/DatabaseFetch";
+import { getMany } from "~/server/database/common/DatabaseFetch";
 import {
   Tables,
   type DonationDB,
@@ -101,7 +101,11 @@ describe("contribution input validation", () => {
 });
 
 describe.skipIf(!url)("contribution service (PostgreSQL integration)", () => {
-  let sql: ReturnType<typeof postgres>;
+  // All tables live in a temporary schema, so real data is never touched
+  const schema = `test_contributions_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+  let admin: postgres.Sql;
+  let sql: postgres.Sql;
+
   let staffUser: UserDB;
   let residentUser: UserDB;
   let staffToken: string;
@@ -119,9 +123,11 @@ describe.skipIf(!url)("contribution service (PostgreSQL integration)", () => {
     });
 
   beforeAll(async () => {
-    sql = postgres(url!);
+    admin = postgres(url!, { max: 1 });
+    await admin.unsafe(`CREATE SCHEMA ${schema}`);
+    sql = postgres(url!, { max: 1, connection: { search_path: schema } });
 
-    // Initialize all tables in the dedicated test database.
+    // Create the tables inside the temporary schema
     await seedUsers(sql, []);
     await seedSessions(sql, []);
     await seedHouseholds(sql, []);
@@ -130,10 +136,12 @@ describe.skipIf(!url)("contribution service (PostgreSQL integration)", () => {
     await seedFeePayments(sql, []);
     await seedDonations(sql, []);
     await seedDonationRecords(sql, []);
-});
+  });
 
   afterAll(async () => {
-    await sql.end();
+    await sql?.end();
+    await admin?.unsafe(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+    await admin?.end();
   });
 
   beforeEach(async () => {
@@ -194,22 +202,10 @@ describe.skipIf(!url)("contribution service (PostgreSQL integration)", () => {
       status: HouseholdStatus.ACTIVE,
     };
 
-
-
-
-
-await seedUsers(sql, [staffUser, residentUser]);
-
-
-await seedSessions(sql, sessions);
-
-
-await seedDonations(sql, [campaign]);
-
-
-await seedHouseholds(sql, [household]);
-
-
+    await seedUsers(sql, [staffUser, residentUser]);
+    await seedSessions(sql, sessions);
+    await seedDonations(sql, [campaign]);
+    await seedHouseholds(sql, [household]);
   });
 
   it("records a contribution using session user as recordedBy and lists it", async () => {
@@ -259,41 +255,29 @@ await seedHouseholds(sql, [household]);
 
   it("rejects unauthenticated, cross-origin, and unauthorized requests", async () => {
     //85
+    const input = {
+      donationId: campaign.id,
+      householdId: household.id,
+      amount: 100000,
+      contributionDate: "2026-10-15",
+    };
     const noSession = new Request("http://localhost:3000/dashboard/contributions", {
       headers: { host: "localhost:3000", origin: "http://localhost:3000" },
     });
-    expect((await createContributionForRequest(sql, noSession, {
-      donationId: campaign.id,
-      householdId: household.id,
-      amount: 100000,
-      contributionDate: "2026-10-15",
-    })).ok).toBe(false);
 
+    expect((await createContributionForRequest(sql, noSession, input)).ok).toBe(false);
+    expect((await getContributionsForRequest(sql, noSession)).ok).toBe(false);
+    expect((await getContributionsForRequest(sql, authedRequest(residentToken))).ok).toBe(false);
     expect(
-  (await getContributionsForRequest(sql, noSession)).ok,
-).toBe(false);
-
-expect(
-  (await getContributionsForRequest(sql, authedRequest(residentToken))).ok,
-).toBe(false);
-
-    expect((await createContributionForRequest(
-      sql,
-      authedRequest(staffToken, "http://evil.example"),
-      {
-        donationId: campaign.id,
-        householdId: household.id,
-        amount: 100000,
-        contributionDate: "2026-10-15",
-      },
-    )).ok).toBe(false);
-
-    expect((await createContributionForRequest(sql, authedRequest(residentToken), {
-      donationId: campaign.id,
-      householdId: household.id,
-      amount: 100000,
-      contributionDate: "2026-10-15",
-    })).ok).toBe(false);
+      (await createContributionForRequest(
+        sql,
+        authedRequest(staffToken, "http://evil.example"),
+        input,
+      )).ok,
+    ).toBe(false);
+    expect(
+      (await createContributionForRequest(sql, authedRequest(residentToken), input)).ok,
+    ).toBe(false);
   });
 
   it("rejects non-existent campaign or household", async () => {

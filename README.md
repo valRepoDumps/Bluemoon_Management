@@ -13,6 +13,7 @@ cd <folder>
 pnpm install --frozen-lockfile
 cp .env.example .env    # điền environment mới nếu chạy production
 pnpm db:start           # bật database
+pnpm db:seed            # seed database
 ```
 
 ## 3. Chạy local

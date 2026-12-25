@@ -2,7 +2,7 @@ import { A, createAsync, revalidate, useAction, useParams } from "@solidjs/route
 import { createSignal, For, Show } from "solid-js";
 import { createStore } from "solid-js/store";
 import { requireUserQuery } from "~/lib/auth";
-import { getRemainingAmount } from "~/server/service/fees";
+import { getRemainingAmount } from "~/lib/fee-filters";
 import { createFeePaymentAction, getFeePaymentsQuery, getFeesQuery } from "~/lib/fees";
 
 const inputClass =

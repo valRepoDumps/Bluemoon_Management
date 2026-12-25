@@ -24,10 +24,10 @@ import {
 } from "~/server/service/auth";
 import {
   createFeeForRequest,
-  FeeStatus,
   getFeesForRequest,
   type NewFee,
 } from "~/server/service/fees";
+import { FeeStatus } from "~/types/Payments";
 import { HouseholdStatus } from "~/types/Household";
 import { UserRole } from "~/types/User";
 import { generateUUID } from "~/types/UUID";

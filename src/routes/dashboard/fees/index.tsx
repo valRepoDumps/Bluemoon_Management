@@ -4,8 +4,9 @@ import { createStore, unwrap } from "solid-js/store";
 import { requireUserQuery } from "~/lib/auth";
 
 import { Quarter } from "~/utils/time";
-import type { QuarterFilter, StatusFilter } from "~/server/service/fees";
-import { filterFees, getAvailableYears, getRemainingAmount } from "~/server/service/fees";
+import type { QuarterFilter, StatusFilter } from "~/lib/fee-filters";
+import { filterFees, getAvailableYears, getRemainingAmount } from "~/lib/fee-filters";
+
 import { createFeeAction, getFeesQuery } from "~/lib/fees";
 import { getHouseholdsQuery } from "~/lib/households";
 import { FeeStatus } from "~/types/Payments";

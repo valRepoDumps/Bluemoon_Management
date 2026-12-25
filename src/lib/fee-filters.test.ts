@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { FeeStatus, type FeeView } from "~/server/service/fees";
+import { type FeeView } from "~/server/service/fees";
 import type { FeeID, HouseHoldID } from "~/types/Ids";
 import { Quarter, getQuarterFromDate } from "~/utils/time";
 // import { filterFees, getRemainingAmount, getAvailableYears } from "./fee-filters";
-import { filterFees, getRemainingAmount, getAvailableYears } from "~/server/service/fees";
+import { filterFees, getRemainingAmount, getAvailableYears } from "./fee-filters";
+import { FeeStatus } from "~/types/Payments";
 const makeFee = (overrides: Partial<FeeView> = {}): FeeView => ({
   id: "00000000-0000-0000-0000-000000000001" as FeeID,
   householdId: "00000000-0000-0000-0000-000000000010" as HouseHoldID,
